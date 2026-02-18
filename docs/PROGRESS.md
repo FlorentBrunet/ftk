@@ -54,7 +54,27 @@ Added 7 `insta::assert_snapshot!()` tests locking down the exact compressed outp
 - `src/filters/flutter_analyze.rs` (7 snapshot tests added)
 - `src/filters/snapshots/*.snap` (7 snapshot files auto-generated)
 
+### Step 1.4: Implement `ftk init` (install hook + patch settings.json) ✅
+
+**Completed**: 2026-02-18
+
+Implements `ftk init` (local) and `ftk init --global` for hook installation:
+
+1. **Embeds hook script** at compile time via `include_str!("../hooks/ftk-rewrite.sh")`
+2. **Writes hook** to `<base>/hooks/ftk-rewrite.sh` with executable permission (0o755)
+3. **Patches `settings.json`** to register FTK in `hooks.PreToolUse` array
+   - Atomic write (temp file + rename) for safety
+   - Remove-then-re-add strategy: always removes existing FTK entries before adding, enabling path updates on re-init
+   - Idempotent: compares result with original settings, skips write if unchanged
+   - Preserves existing entries (RTK, etc.)
+
+Edge cases handled: no settings.json, no hooks key, malformed JSON (returns error), coexistence with RTK.
+
+8 tests covering: hook installation + permissions, fresh settings creation, RTK coexistence, idempotency, missing hooks key, FTK detection, malformed JSON, uninstall placeholder.
+
+**Key files modified**:
+- `src/init.rs` (full rewrite: install_hook, patch_settings, is_ftk_entry, is_ftk_hook_registered + 8 tests)
+
 ### Next Steps
 
-- **1.4**: Implement `ftk init --global`
-- **1.5**: End-to-end test
+- **1.5**: End-to-end test: `ftk flutter analyze` produces compressed output
