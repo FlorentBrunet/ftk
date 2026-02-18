@@ -1,0 +1,9 @@
+/target
+*.db
+*.db-journal
+.DS_Store
+*.swp
+*.swo
+*~
+.env
+.mcp.json

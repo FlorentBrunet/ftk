@@ -1,0 +1,78 @@
+#!/bin/bash
+# FTK auto-rewrite hook for Claude Code PreToolUse:Bash
+# Rewrites flutter/dart commands to their ftk equivalents.
+# Coexists with RTK hook (non-overlapping command sets).
+
+# Guards: skip if ftk not installed or jq missing
+if ! command -v ftk &>/dev/null || ! command -v jq &>/dev/null; then
+  exit 0
+fi
+
+set -euo pipefail
+
+INPUT=$(cat)
+CMD=$(echo "$INPUT" | jq -r '.tool_input.command // empty')
+
+if [ -z "$CMD" ]; then
+  exit 0
+fi
+
+# Skip if already using ftk
+case "$CMD" in
+  ftk\ *|*/ftk\ *) exit 0 ;;
+esac
+
+# Skip heredocs and piped commands (too complex to rewrite safely)
+case "$CMD" in
+  *'<<'*) exit 0 ;;
+  *'|'*)  exit 0 ;;
+esac
+
+# Strip leading env var assignments for matching
+ENV_PREFIX=""
+MATCH_CMD="$CMD"
+if echo "$CMD" | grep -qE '^[A-Za-z_][A-Za-z0-9_]*='; then
+  ENV_PREFIX=$(echo "$CMD" | grep -oE '^([A-Za-z_][A-Za-z0-9_]*=[^ ]* +)+' || echo "")
+  if [ -n "$ENV_PREFIX" ]; then
+    MATCH_CMD="${CMD:${#ENV_PREFIX}}"
+  fi
+fi
+
+REWRITTEN=""
+
+# --- Flutter commands ---
+if echo "$MATCH_CMD" | grep -qE '^flutter[[:space:]]+(build|test|analyze|doctor|pub|run|clean)([[:space:]]|$)'; then
+  REWRITTEN="${ENV_PREFIX}ftk ${MATCH_CMD}"
+
+# --- Dart commands ---
+elif echo "$MATCH_CMD" | grep -qE '^dart[[:space:]]+(analyze|test|compile)([[:space:]]|$)'; then
+  REWRITTEN="${ENV_PREFIX}ftk ${MATCH_CMD}"
+
+# --- build_runner via dart run ---
+elif echo "$MATCH_CMD" | grep -qE '^dart[[:space:]]+run[[:space:]]+build_runner([[:space:]]|$)'; then
+  REWRITTEN="${ENV_PREFIX}ftk ${MATCH_CMD}"
+
+# --- build_runner via flutter pub run ---
+elif echo "$MATCH_CMD" | grep -qE '^flutter[[:space:]]+pub[[:space:]]+run[[:space:]]+build_runner([[:space:]]|$)'; then
+  REWRITTEN="${ENV_PREFIX}ftk ${MATCH_CMD}"
+fi
+
+# If no rewrite needed, exit silently
+if [ -z "$REWRITTEN" ]; then
+  exit 0
+fi
+
+# Build updatedInput preserving all original fields
+ORIGINAL_INPUT=$(echo "$INPUT" | jq -c '.tool_input')
+UPDATED_INPUT=$(echo "$ORIGINAL_INPUT" | jq --arg cmd "$REWRITTEN" '.command = $cmd')
+
+jq -n \
+  --argjson updated "$UPDATED_INPUT" \
+  '{
+    "hookSpecificOutput": {
+      "hookEventName": "PreToolUse",
+      "permissionDecision": "allow",
+      "permissionDecisionReason": "FTK auto-rewrite",
+      "updatedInput": $updated
+    }
+  }'

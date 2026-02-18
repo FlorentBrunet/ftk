@@ -1,0 +1,118 @@
+mod build_runner;
+pub mod common;
+mod dart_analyze;
+mod dart_test;
+mod flutter_analyze;
+mod flutter_build;
+mod flutter_doctor;
+mod flutter_pub;
+mod flutter_test;
+
+/// Result of filtering a command's output.
+pub struct FilterResult {
+    /// Compressed output to show to the LLM.
+    pub output: String,
+    /// Original byte count (stdout + stderr combined).
+    pub input_tokens: usize,
+    /// Compressed byte count.
+    pub output_tokens: usize,
+    /// Whether the command succeeded.
+    pub success: bool,
+}
+
+impl FilterResult {
+    /// Create a passthrough result (no compression).
+    pub fn passthrough(stdout: &str, stderr: &str) -> Self {
+        let combined = format!("{}{}", stdout, stderr);
+        let len = combined.len();
+        Self {
+            output: combined,
+            input_tokens: len,
+            output_tokens: len,
+            success: true,
+        }
+    }
+}
+
+/// Trait that all command filters implement.
+pub trait CommandFilter: Send + Sync {
+    /// Human-readable name for this filter.
+    fn name(&self) -> &'static str;
+
+    /// Check if this filter handles the given command.
+    fn matches(&self, cmd_parts: &[&str]) -> bool;
+
+    /// Compress the command's raw output into a token-efficient form.
+    fn compress(&self, stdout: &str, stderr: &str, exit_code: i32) -> FilterResult;
+}
+
+/// Registry that holds all available filters.
+pub struct FilterRegistry {
+    filters: Vec<Box<dyn CommandFilter>>,
+}
+
+impl FilterRegistry {
+    /// Create a new registry with all built-in filters.
+    /// Order matters: first match wins.
+    pub fn new() -> Self {
+        let mut registry = Self {
+            filters: Vec::new(),
+        };
+        registry.register(Box::new(flutter_build::FlutterBuildFilter));
+        registry.register(Box::new(flutter_test::FlutterTestFilter));
+        registry.register(Box::new(flutter_analyze::FlutterAnalyzeFilter));
+        registry.register(Box::new(dart_analyze::DartAnalyzeFilter));
+        registry.register(Box::new(dart_test::DartTestFilter));
+        registry.register(Box::new(flutter_doctor::FlutterDoctorFilter));
+        registry.register(Box::new(flutter_pub::FlutterPubFilter));
+        registry.register(Box::new(build_runner::BuildRunnerFilter));
+        registry
+    }
+
+    fn register(&mut self, filter: Box<dyn CommandFilter>) {
+        self.filters.push(filter);
+    }
+
+    /// Find the first filter that matches the given command.
+    pub fn find_filter(&self, cmd_parts: &[&str]) -> Option<&dyn CommandFilter> {
+        self.filters
+            .iter()
+            .find(|f| f.matches(cmd_parts))
+            .map(|f| f.as_ref())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_registry_matches_flutter_test() {
+        let registry = FilterRegistry::new();
+        let filter = registry.find_filter(&["flutter", "test"]);
+        assert!(filter.is_some());
+        assert_eq!(filter.unwrap().name(), "flutter test");
+    }
+
+    #[test]
+    fn test_registry_matches_dart_analyze() {
+        let registry = FilterRegistry::new();
+        let filter = registry.find_filter(&["dart", "analyze"]);
+        assert!(filter.is_some());
+        assert_eq!(filter.unwrap().name(), "dart analyze");
+    }
+
+    #[test]
+    fn test_registry_no_match() {
+        let registry = FilterRegistry::new();
+        let filter = registry.find_filter(&["unknown", "command"]);
+        assert!(filter.is_none());
+    }
+
+    #[test]
+    fn test_passthrough() {
+        let result = FilterResult::passthrough("hello", " world");
+        assert_eq!(result.output, "hello world");
+        assert_eq!(result.input_tokens, result.output_tokens);
+    }
+}
