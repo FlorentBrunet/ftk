@@ -1,0 +1,3 @@
+Analyzing my_app...
+
+No issues found! (ran in 1.8s)

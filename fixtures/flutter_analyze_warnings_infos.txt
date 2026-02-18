@@ -1,0 +1,10 @@
+Analyzing my_app...
+
+   info • Unused import • lib/unused.dart:1:8 • unused_import
+   info • Prefer const constructors • lib/main.dart:15:12 • prefer_const_constructors
+   info • Don't invoke 'print' in production code • lib/debug.dart:42:5 • avoid_print
+warning • 'OldWidget' is deprecated and shouldn't be used • lib/legacy.dart:22:10 • deprecated_member_use
+warning • Dead code after return statement • lib/utils.dart:55:5 • dead_code
+warning • Unnecessary new keyword • lib/home.dart:18:14 • unnecessary_new
+
+6 issues found. (ran in 1.9s)

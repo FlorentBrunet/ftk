@@ -1,0 +1,5 @@
+Analyzing my_app...
+
+  error • The method 'foo' isn't defined for the class 'Bar' • lib/bar.dart:24:5 • undefined_method
+
+1 issue found. (ran in 0.8s)

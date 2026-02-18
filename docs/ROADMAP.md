@@ -16,11 +16,11 @@ Set up the Rust project structure, documentation, and CI.
 
 Implement the first real filter to validate the end-to-end pipeline.
 
-- [ ] Capture real `flutter analyze` output as fixture files
-- [ ] Implement `FlutterAnalyzeFilter` compression logic
-- [ ] Snapshot tests with insta
-- [ ] Implement `ftk init --global` (install hook + patch settings.json)
-- [ ] End-to-end test: `ftk flutter analyze` produces compressed output
+- [x] 1.1. Capture real `flutter analyze` output as fixture files
+- [ ] 1.2. Implement `FlutterAnalyzeFilter` compression logic
+- [ ] 1.3. Snapshot tests with insta
+- [ ] 1.4. Implement `ftk init --global` (install hook + patch settings.json)
+- [ ] 1.5. End-to-end test: `ftk flutter analyze` produces compressed output
 
 **Milestone**: First command produces real token savings.
 
@@ -28,54 +28,54 @@ Implement the first real filter to validate the end-to-end pipeline.
 
 Implement the highest-impact filters.
 
-- [ ] `FlutterTestFilter` — parse summary line, extract failures
-- [ ] `DartTestFilter` — same strategy as flutter test
-- [ ] `FlutterBuildFilter` — strip build logs, keep status + errors
-- [ ] `BuildRunnerFilter` — strip [INFO]/[FINE], keep summary + errors
-- [ ] `DartAnalyzeFilter` — same strategy as flutter analyze
-- [ ] Fixture files for each filter
-- [ ] Update hook script with all patterns
+- [ ] 2.1. `FlutterTestFilter` — parse summary line, extract failures
+- [ ] 2.2. `DartTestFilter` — same strategy as flutter test
+- [ ] 2.3. `FlutterBuildFilter` — strip build logs, keep status + errors
+- [ ] 2.4. `BuildRunnerFilter` — strip [INFO]/[FINE], keep summary + errors
+- [ ] 2.5. `DartAnalyzeFilter` — same strategy as flutter analyze
+- [ ] 2.6. Fixture files for each filter
+- [ ] 2.7. Update hook script with all patterns
 
 **Milestone**: All HIGH priority commands have working filters.
 
 ## Phase 3: Analytics and Polish
 
-- [ ] `FlutterDoctorFilter` — keep status icons + issues only
-- [ ] `FlutterPubFilter` — summary of changed dependencies
-- [ ] `ftk gain` — full analytics display with per-command breakdown
-- [ ] `ftk config --create` — generate default config file
-- [ ] Colored terminal output for gain display
-- [ ] Token savings tracking verified across all filters
+- [ ] 3.1. `FlutterDoctorFilter` — keep status icons + issues only
+- [ ] 3.2. `FlutterPubFilter` — summary of changed dependencies
+- [ ] 3.3. `ftk gain` — full analytics display with per-command breakdown
+- [ ] 3.4. `ftk config --create` — generate default config file
+- [ ] 3.5. Colored terminal output for gain display
+- [ ] 3.6. Token savings tracking verified across all filters
 
 **Milestone**: Full feature set for MVP commands.
 
 ## Phase 4: Discovery and Documentation
 
-- [ ] `ftk discover` — scan Claude Code transcripts for unoptimized flutter/dart commands
-- [ ] `FTK.md` for Claude instructions (minimal, like RTK's approach)
-- [ ] Enhance `ftk init` to create FTK.md reference
-- [ ] Integration tests for all meta commands (init, gain, discover, config)
+- [ ] 4.1. `ftk discover` — scan Claude Code transcripts for unoptimized flutter/dart commands
+- [ ] 4.2. `FTK.md` for Claude instructions (minimal, like RTK's approach)
+- [ ] 4.3. Enhance `ftk init` to create FTK.md reference
+- [ ] 4.4. Integration tests for all meta commands (init, gain, discover, config)
 
 **Milestone**: Feature parity with RTK's meta-command set.
 
 ## Phase 5: Release Engineering
 
-- [ ] GitHub Actions release workflow (cross-compile for macOS/Linux/Windows)
-- [ ] Homebrew formula
-- [ ] `cargo install ftk` (publish to crates.io)
-- [ ] Install script (curl one-liner)
-- [ ] Version bump to 0.1.0, tag and publish
+- [ ] 5.1. GitHub Actions release workflow (cross-compile for macOS/Linux/Windows)
+- [ ] 5.2. Homebrew formula
+- [ ] 5.3. `cargo install ftk` (publish to crates.io)
+- [ ] 5.4. Install script (curl one-liner)
+- [ ] 5.5. Version bump to 0.1.0, tag and publish
 
 **Milestone**: v0.1.0 publicly released.
 
 ## Phase 6: Advanced Features (Future)
 
-- [ ] Platform build tools: Gradle output compression
-- [ ] Platform build tools: Xcode build output compression
-- [ ] Platform build tools: CocoaPods (`pod install`) compression
-- [ ] `adb logcat` filtering (Android runtime logs)
-- [ ] `flutter run` live output streaming with filtering
-- [ ] `flutter pub outdated` table compression
-- [ ] Ultra-compact mode (`-u` flag)
-- [ ] Per-project scope for tracking
-- [ ] Unified savings view with RTK
+- [ ] 6.1. Platform build tools: Gradle output compression
+- [ ] 6.2. Platform build tools: Xcode build output compression
+- [ ] 6.3. Platform build tools: CocoaPods (`pod install`) compression
+- [ ] 6.4. `adb logcat` filtering (Android runtime logs)
+- [ ] 6.5. `flutter run` live output streaming with filtering
+- [ ] 6.6. `flutter pub outdated` table compression
+- [ ] 6.7. Ultra-compact mode (`-u` flag)
+- [ ] 6.8. Per-project scope for tracking
+- [ ] 6.9. Unified savings view with RTK

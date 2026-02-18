@@ -1,0 +1,14 @@
+Analyzing my_app...
+
+[34m   info[0m • [1mUnused import[0m • lib/unused.dart:1:8 • unused_import
+[34m   info[0m • [1mPrefer const constructors[0m • lib/main.dart:15:12 • prefer_const_constructors
+[34m   info[0m • [1mDon't invoke 'print' in production code[0m • lib/debug.dart:42:5 • avoid_print
+[34m   info[0m • [1mAvoid using 'as' casts[0m • lib/cast.dart:8:14 • avoid_as
+[33mwarning[0m • [1mThe parameter 'key' is required[0m • lib/widget.dart:8:3 • missing_required_param
+[33mwarning[0m • [1m'OldWidget' is deprecated and shouldn't be used[0m • lib/legacy.dart:22:10 • deprecated_member_use
+[33mwarning[0m • [1mDead code after return statement[0m • lib/utils.dart:55:5 • dead_code
+[31m  error[0m • [1mThe method 'foo' isn't defined for the class 'Bar'[0m • lib/bar.dart:24:5 • undefined_method
+[31m  error[0m • [1mExpected a value of type 'String', but got one of type 'int'[0m • lib/baz.dart:42:18 • argument_type_not_assignable
+[31m  error[0m • [1mThe name 'MyWidget' is already defined[0m • lib/widgets.dart:10:7 • duplicate_definition
+
+10 issues found. (ran in 2.3s)

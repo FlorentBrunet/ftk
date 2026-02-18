@@ -1,0 +1,33 @@
+Analyzing my_app...
+
+   info • Unused import • lib/unused.dart:1:8 • unused_import
+   info • Unused import • lib/helpers.dart:1:8 • unused_import
+   info • Unused import • lib/constants.dart:3:8 • unused_import
+   info • Unused import • lib/models/user.dart:2:8 • unused_import
+   info • Unused import • lib/models/item.dart:1:8 • unused_import
+   info • Unused import • lib/services/api.dart:4:8 • unused_import
+   info • Unused import • lib/services/auth.dart:2:8 • unused_import
+   info • Unused import • lib/screens/home.dart:3:8 • unused_import
+   info • Unused import • lib/screens/profile.dart:1:8 • unused_import
+   info • Unused import • lib/screens/settings.dart:2:8 • unused_import
+   info • Prefer const constructors • lib/main.dart:15:12 • prefer_const_constructors
+   info • Prefer const constructors • lib/widgets/button.dart:8:10 • prefer_const_constructors
+   info • Prefer const constructors • lib/widgets/card.dart:12:14 • prefer_const_constructors
+   info • Prefer const constructors • lib/screens/home.dart:22:8 • prefer_const_constructors
+   info • Prefer const constructors • lib/screens/profile.dart:18:12 • prefer_const_constructors
+   info • Don't invoke 'print' in production code • lib/debug.dart:42:5 • avoid_print
+   info • Don't invoke 'print' in production code • lib/services/api.dart:88:7 • avoid_print
+   info • Avoid using 'as' casts • lib/cast.dart:8:14 • avoid_as
+warning • 'OldWidget' is deprecated and shouldn't be used • lib/legacy.dart:22:10 • deprecated_member_use
+warning • 'OldWidget' is deprecated and shouldn't be used • lib/screens/home.dart:45:12 • deprecated_member_use
+warning • 'OldWidget' is deprecated and shouldn't be used • lib/screens/settings.dart:30:8 • deprecated_member_use
+warning • Dead code after return statement • lib/utils.dart:55:5 • dead_code
+warning • Dead code after return statement • lib/helpers.dart:33:9 • dead_code
+warning • Dead code after return statement • lib/services/auth.dart:71:7 • dead_code
+  error • The method 'foo' isn't defined for the class 'Bar' • lib/bar.dart:24:5 • undefined_method
+  error • The method 'foo' isn't defined for the class 'Bar' • lib/models/item.dart:48:12 • undefined_method
+  error • Expected a value of type 'String', but got one of type 'int' • lib/baz.dart:42:18 • argument_type_not_assignable
+  error • The name 'MyWidget' is already defined • lib/widgets.dart:10:7 • duplicate_definition
+  error • Undefined name 'context' • lib/screen.dart:33:12 • undefined_identifier
+
+29 issues found. (ran in 4.1s)
