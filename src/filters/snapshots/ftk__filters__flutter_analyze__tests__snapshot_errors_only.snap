@@ -1,0 +1,9 @@
+---
+source: src/filters/flutter_analyze.rs
+expression: result.output
+---
+flutter analyze: 4 errors
+error: The method 'foo' isn't defined for the class 'Bar' (undefined_method) at lib/bar.dart:24
+error: Expected a value of type 'String', but got one of type 'int' (argument_type_not_assignable) at lib/baz.dart:42
+error: The name 'MyWidget' is already defined (duplicate_definition) at lib/widgets.dart:10
+error: Undefined name 'context' (undefined_identifier) at lib/screen.dart:33

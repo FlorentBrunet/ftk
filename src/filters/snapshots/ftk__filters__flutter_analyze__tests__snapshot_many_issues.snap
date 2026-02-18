@@ -1,0 +1,15 @@
+---
+source: src/filters/flutter_analyze.rs
+expression: result.output
+---
+flutter analyze: 5 errors, 6 warnings, 18 info
+error: The method 'foo' isn't defined for the class 'Bar' (undefined_method) -- 2 files: lib/bar.dart:24, lib/models/item.dart:48
+error: Expected a value of type 'String', but got one of type 'int' (argument_type_not_assignable) at lib/baz.dart:42
+error: The name 'MyWidget' is already defined (duplicate_definition) at lib/widgets.dart:10
+error: Undefined name 'context' (undefined_identifier) at lib/screen.dart:33
+warning: 'OldWidget' is deprecated and shouldn't be used (deprecated_member_use) -- 3 files: lib/legacy.dart:22, lib/screens/home.dart:45, lib/screens/settings.dart:30
+warning: Dead code after return statement (dead_code) -- 3 files: lib/utils.dart:55, lib/helpers.dart:33, lib/services/auth.dart:71
+info: Unused import (unused_import) -- 10 files
+info: Prefer const constructors (prefer_const_constructors) -- 5 files: lib/main.dart:15, lib/widgets/button.dart:8, lib/widgets/card.dart:12, lib/screens/home.dart:22, lib/screens/profile.dart:18
+info: Don't invoke 'print' in production code (avoid_print) -- 2 files: lib/debug.dart:42, lib/services/api.dart:88
+info: Avoid using 'as' casts (avoid_as) at lib/cast.dart:8

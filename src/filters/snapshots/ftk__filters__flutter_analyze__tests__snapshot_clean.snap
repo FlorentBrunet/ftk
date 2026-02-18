@@ -1,0 +1,5 @@
+---
+source: src/filters/flutter_analyze.rs
+expression: result.output
+---
+flutter analyze: ok

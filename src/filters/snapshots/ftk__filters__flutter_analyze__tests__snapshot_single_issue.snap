@@ -1,0 +1,6 @@
+---
+source: src/filters/flutter_analyze.rs
+expression: result.output
+---
+flutter analyze: 1 error
+error: The method 'foo' isn't defined for the class 'Bar' (undefined_method) at lib/bar.dart:24

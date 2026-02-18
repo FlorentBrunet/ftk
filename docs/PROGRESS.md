@@ -44,7 +44,17 @@ First real (non-passthrough) filter. Compression algorithm:
 **Key files modified**:
 - `src/filters/flutter_analyze.rs` (full rewrite: compression logic + 17 tests)
 
+### Step 1.3: Snapshot tests with insta ✅
+
+**Completed**: 2026-02-18
+
+Added 7 `insta::assert_snapshot!()` tests locking down the exact compressed output for each fixture scenario (clean, mixed issues, errors only, warnings/infos, single issue, many issues with dedup, stderr). Snapshots stored in `src/filters/snapshots/`.
+
+**Key files modified**:
+- `src/filters/flutter_analyze.rs` (7 snapshot tests added)
+- `src/filters/snapshots/*.snap` (7 snapshot files auto-generated)
+
 ### Next Steps
 
-- **1.3**: Snapshot tests with insta
 - **1.4**: Implement `ftk init --global`
+- **1.5**: End-to-end test

@@ -397,4 +397,55 @@ mod tests {
         assert_eq!(strip_column("lib/bar.dart:24"), "lib/bar.dart:24");
         assert_eq!(strip_column("nodelim"), "nodelim");
     }
+
+    // --- Snapshot tests (insta) ---
+
+    #[test]
+    fn snapshot_clean() {
+        let input = include_str!("../../fixtures/flutter_analyze_clean.txt");
+        let result = FlutterAnalyzeFilter.compress(input, "", 0);
+        insta::assert_snapshot!(result.output);
+    }
+
+    #[test]
+    fn snapshot_issues() {
+        let input = include_str!("../../fixtures/flutter_analyze_issues.txt");
+        let result = FlutterAnalyzeFilter.compress(input, "", 1);
+        insta::assert_snapshot!(result.output);
+    }
+
+    #[test]
+    fn snapshot_errors_only() {
+        let input = include_str!("../../fixtures/flutter_analyze_errors_only.txt");
+        let result = FlutterAnalyzeFilter.compress(input, "", 1);
+        insta::assert_snapshot!(result.output);
+    }
+
+    #[test]
+    fn snapshot_warnings_infos() {
+        let input = include_str!("../../fixtures/flutter_analyze_warnings_infos.txt");
+        let result = FlutterAnalyzeFilter.compress(input, "", 0);
+        insta::assert_snapshot!(result.output);
+    }
+
+    #[test]
+    fn snapshot_single_issue() {
+        let input = include_str!("../../fixtures/flutter_analyze_single_issue.txt");
+        let result = FlutterAnalyzeFilter.compress(input, "", 1);
+        insta::assert_snapshot!(result.output);
+    }
+
+    #[test]
+    fn snapshot_many_issues() {
+        let input = include_str!("../../fixtures/flutter_analyze_many_issues.txt");
+        let result = FlutterAnalyzeFilter.compress(input, "", 1);
+        insta::assert_snapshot!(result.output);
+    }
+
+    #[test]
+    fn snapshot_with_stderr() {
+        let input = include_str!("../../fixtures/flutter_analyze_issues.txt");
+        let result = FlutterAnalyzeFilter.compress(input, "Some stderr content\n", 1);
+        insta::assert_snapshot!(result.output);
+    }
 }

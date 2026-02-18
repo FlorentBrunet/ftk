@@ -1,0 +1,16 @@
+---
+source: src/filters/flutter_analyze.rs
+expression: result.output
+---
+flutter analyze: 3 errors, 3 warnings, 4 info
+error: The method 'foo' isn't defined for the class 'Bar' (undefined_method) at lib/bar.dart:24
+error: Expected a value of type 'String', but got one of type 'int' (argument_type_not_assignable) at lib/baz.dart:42
+error: The name 'MyWidget' is already defined (duplicate_definition) at lib/widgets.dart:10
+warning: The parameter 'key' is required (missing_required_param) at lib/widget.dart:8
+warning: 'OldWidget' is deprecated and shouldn't be used (deprecated_member_use) at lib/legacy.dart:22
+warning: Dead code after return statement (dead_code) at lib/utils.dart:55
+info: Unused import (unused_import) at lib/unused.dart:1
+info: Prefer const constructors (prefer_const_constructors) at lib/main.dart:15
+info: Don't invoke 'print' in production code (avoid_print) at lib/debug.dart:42
+info: Avoid using 'as' casts (avoid_as) at lib/cast.dart:8
+[stderr] Some stderr content
