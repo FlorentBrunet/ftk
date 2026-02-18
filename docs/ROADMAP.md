@@ -17,7 +17,7 @@ Set up the Rust project structure, documentation, and CI.
 Implement the first real filter to validate the end-to-end pipeline.
 
 - [x] 1.1. Capture real `flutter analyze` output as fixture files
-- [ ] 1.2. Implement `FlutterAnalyzeFilter` compression logic
+- [x] 1.2. Implement `FlutterAnalyzeFilter` compression logic
 - [ ] 1.3. Snapshot tests with insta
 - [ ] 1.4. Implement `ftk init --global` (install hook + patch settings.json)
 - [ ] 1.5. End-to-end test: `ftk flutter analyze` produces compressed output

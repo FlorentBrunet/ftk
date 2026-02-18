@@ -26,7 +26,25 @@ Added 9 smoke tests in `src/filters/flutter_analyze.rs` validating fixture loadi
 - `src/filters/flutter_analyze.rs` (smoke tests added)
 - `fixtures/.gitkeep` (deleted)
 
+### Step 1.2: Implement `FlutterAnalyzeFilter` compression logic ✅
+
+**Completed**: 2026-02-18
+
+First real (non-passthrough) filter. Compression algorithm:
+- Strip ANSI codes, parse issue lines (split on `•` separator)
+- Group and deduplicate by `(severity, rule, message)`
+- Summary line: `flutter analyze: 3 errors, 2 warnings, 4 info`
+- Issues sorted: errors first, then warnings, then info
+- Column numbers stripped, locations listed or truncated (errors always listed)
+- Defensive passthrough on unparseable output
+- `success` derived from `exit_code`
+
+17 tests covering: clean, mixed issues, ordering, errors-only, warnings/infos, ANSI transparency, empty input, single issue, dedup count, dedup locations, stderr, exit codes, compression ratio, column stripping, parsing, malformed lines.
+
+**Key files modified**:
+- `src/filters/flutter_analyze.rs` (full rewrite: compression logic + 17 tests)
+
 ### Next Steps
 
-- **1.2**: Implement `FlutterAnalyzeFilter` compression logic
 - **1.3**: Snapshot tests with insta
+- **1.4**: Implement `ftk init --global`
