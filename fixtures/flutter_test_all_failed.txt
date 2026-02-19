@@ -1,0 +1,31 @@
+00:00 +0: loading test/broken_test.dart
+00:01 +0: Login validates email
+00:01 +0 -1: Login validates email
+  Expected: true
+    Actual: <false>
+
+  package:test_api            expect
+  test/broken_test.dart 15:5  main.<fn>
+
+To run this test again: dart test test/broken_test.dart --plain-name 'Login validates email'
+
+00:01 +0 -1: Login validates password
+00:02 +0 -2: Login validates password
+
+  TimeoutException after 0:00:01.000000: Test timed out after 1 second.
+
+  test/broken_test.dart 25:5  main.<fn>
+
+00:02 +0 -2: Login submits form
+00:02 +0 -3: Login submits form
+
+  Expected: an object with length of <1>
+    Actual: []
+     Which: has length of <0>
+
+  package:test_api            expect
+  test/broken_test.dart 38:5  main.<fn>
+
+To run this test again: dart test test/broken_test.dart --plain-name 'Login submits form'
+
+00:02 +0 -3: Some tests failed.

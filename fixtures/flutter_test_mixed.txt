@@ -1,0 +1,39 @@
+00:00 +0: loading test/widget_test.dart
+00:00 +0: loading test/service_test.dart
+00:01 +0: Widget renders title
+00:01 +1: Widget renders title
+00:01 +1: Widget handles tap
+00:02 +2: Widget handles tap
+00:02 +2: Widget shows loading spinner
+00:02 +2 ~1: Widget shows loading spinner
+  Skip: Animation testing requires goldentoolkit
+00:02 +2 ~1: Service fetches data
+00:03 +3 ~1: Service fetches data
+00:03 +3 ~1: Service handles 404 error
+00:03 +3 ~1 -1: Service handles 404 error
+  Expected: an object with isNotEmpty
+    Actual: ''
+     Which: is empty
+
+  package:test_api              expect
+  test/service_test.dart 55:7   main.<fn>
+
+To run this test again: dart test test/service_test.dart --plain-name 'Service handles 404 error'
+
+00:03 +3 ~1 -1: Service retries on timeout
+00:04 +4 ~1 -1: Service retries on timeout
+00:04 +4 ~1 -1: Service caches responses
+00:04 +5 ~1 -1: Service caches responses
+00:04 +5 ~1 -1: Service clears expired cache
+00:05 +5 ~1 -2: Service clears expired cache
+
+  NoSuchMethodError: The method 'clear' was called on null.
+
+  test/service_test.dart 88:12  main.<fn>
+
+00:05 +5 ~1 -2: Widget handles swipe
+00:05 +5 ~2 -2: Widget handles swipe
+  Skip: Gesture testing not yet supported
+00:05 +5 ~2 -2: Widget displays error message
+00:06 +6 ~2 -2: Widget displays error message
+00:06 +6 ~2 -2: Some tests failed.

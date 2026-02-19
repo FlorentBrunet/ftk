@@ -100,6 +100,30 @@ First integration tests validating the full pipeline: CLI dispatch → command e
 
 All 5 steps of Phase 1 are done. The first filter (`flutter analyze`) works end-to-end with real token savings.
 
+## Phase 2: Core Filters
+
+### Step 2.1: `FlutterTestFilter` — parse summary line, extract failures ✅
+
+**Completed**: 2026-02-19
+
+Second filter, compressing `flutter test` expanded-reporter output. State machine parser with `Scanning`/`CollectingFailure` states.
+
+**Compression strategy**:
+- Strip progress lines, package stack frames, re-run hints, chain-stack-traces notices
+- Keep: summary line with counts + duration, FAIL blocks with test name + Expected/Actual + first app stack frame
+- All passed: `flutter test: 5 passed (00:05)` (1 line)
+- With failures: summary + FAIL blocks with Essential info only
+- Defensive passthrough on unparseable output
+
+7 fixture files covering: all passed, failures (Expected/Actual), with skipped, all failed (incl. timeout), mixed (pass+skip+fail), empty (no tests ran), single failure (multi-line Expected/Actual + chain-stack-traces notice).
+
+27 tests: 20 unit tests + 7 snapshot tests.
+
+**Key files modified**:
+- `src/filters/flutter_test.rs` (full rewrite: compression logic + state machine parser + 27 tests)
+- `fixtures/flutter_test_*.txt` (7 files created)
+- `src/filters/snapshots/*flutter_test*` (7 snapshot files)
+
 ### Next Steps
 
-- **Phase 2**: Core Filters (flutter test, dart test, flutter build, build_runner, dart analyze)
+- **2.2**: `DartTestFilter` — same strategy as flutter test

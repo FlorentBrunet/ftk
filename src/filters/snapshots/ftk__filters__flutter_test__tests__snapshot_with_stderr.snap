@@ -1,0 +1,22 @@
+---
+source: src/filters/flutter_test.rs
+expression: result.output
+---
+flutter test: 3 passed, 2 failed (00:04)
+
+FAIL: Counter decrements below zero
+  Expected: <-1>
+  Actual: <0>
+  Which: is not equal to expected value
+  at test/counter_test.dart:42
+
+FAIL: Counter toString formats correctly
+  Expected: 'Count: 5'
+  Actual: 'Counter(5)'
+  Which: is different.
+  Expected: Count: 5
+  Actual: Counter(5)
+  ^
+  Differ at offset 0
+  at test/counter_test.dart:67
+[stderr] Build warning: unused import

@@ -1,0 +1,5 @@
+---
+source: src/filters/flutter_test.rs
+expression: result.output
+---
+flutter test: 6 passed, 2 skipped (00:05)

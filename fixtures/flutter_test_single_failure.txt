@@ -1,0 +1,26 @@
+00:00 +0: loading test/json_test.dart
+00:01 +0: JSON serialization round-trip
+00:02 +0 -1: JSON serialization round-trip
+  Expected: {
+              "name": "Alice",
+              "age": 30,
+              "active": true
+            }
+    Actual: {
+              "name": "Alice",
+              "age": null,
+              "active": true
+            }
+     Which: at location [1] is
+            'null' instead of '30'
+
+  package:test_api                                    expect
+  package:flutter_test/src/widget_tester.dart 456:18  expect
+  test/json_test.dart 28:5                            main.<fn>
+
+Consider enabling the flag chain-stack-traces to receive more detailed exceptions.
+For example, 'dart test --chain-stack-traces'.
+
+To run this test again: dart test test/json_test.dart --plain-name 'JSON serialization round-trip'
+
+00:02 +0 -1: Some tests failed.

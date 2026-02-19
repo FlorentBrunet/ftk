@@ -1,0 +1,20 @@
+---
+source: src/filters/flutter_test.rs
+expression: result.output
+---
+flutter test: 0 passed, 1 failed (00:02)
+
+FAIL: JSON serialization round-trip
+  Expected: {
+  "name": "Alice",
+  "age": 30,
+  "active": true
+  }
+  Actual: {
+  "name": "Alice",
+  "age": null,
+  "active": true
+  }
+  Which: at location [1] is
+  'null' instead of '30'
+  at test/json_test.dart:28

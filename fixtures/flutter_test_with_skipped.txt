@@ -1,0 +1,20 @@
+00:00 +0: loading test/app_test.dart
+00:01 +0: App shows title
+00:01 +1: App shows title
+00:01 +1: App shows subtitle
+00:02 +2: App shows subtitle
+00:02 +2: App handles dark mode
+00:02 +2 ~1: App handles dark mode
+  Skip: Dark mode not implemented yet
+00:02 +2 ~1: App navigates to settings
+00:03 +3 ~1: App navigates to settings
+00:03 +3 ~1: App saves preferences
+00:03 +4 ~1: App saves preferences
+00:03 +4 ~1: App loads preferences
+00:04 +5 ~1: App loads preferences
+00:04 +5 ~1: App handles network error
+00:04 +5 ~2: App handles network error
+  Skip: Requires network mock setup
+00:04 +5 ~2: App clears cache
+00:05 +6 ~2: App clears cache
+00:05 +6 ~2: 2 skipped test(s). All other tests passed!

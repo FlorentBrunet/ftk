@@ -1,0 +1,15 @@
+---
+source: src/filters/flutter_test.rs
+expression: result.output
+---
+flutter test: 6 passed, 2 skipped, 2 failed (00:06)
+
+FAIL: Service handles 404 error
+  Expected: an object with isNotEmpty
+  Actual: ''
+  Which: is empty
+  at test/service_test.dart:55
+
+FAIL: Service clears expired cache
+  NoSuchMethodError: The method 'clear' was called on null.
+  at test/service_test.dart:88

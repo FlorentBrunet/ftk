@@ -1,0 +1,20 @@
+---
+source: src/filters/flutter_test.rs
+expression: result.output
+---
+flutter test: 0 passed, 3 failed (00:02)
+
+FAIL: Login validates email
+  Expected: true
+  Actual: <false>
+  at test/broken_test.dart:15
+
+FAIL: Login validates password
+  TimeoutException after 0:00:01.000000: Test timed out after 1 second.
+  at test/broken_test.dart:25
+
+FAIL: Login submits form
+  Expected: an object with length of <1>
+  Actual: []
+  Which: has length of <0>
+  at test/broken_test.dart:38
