@@ -1,0 +1,5 @@
+---
+source: src/filters/flutter_build.rs
+expression: result.output
+---
+flutter build: SUCCESS web build/web [25.1s]

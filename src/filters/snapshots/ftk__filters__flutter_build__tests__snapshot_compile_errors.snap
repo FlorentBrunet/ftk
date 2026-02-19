@@ -1,0 +1,55 @@
+---
+source: src/filters/flutter_build.rs
+expression: result.output
+---
+flutter build: FAILED
+
+lib/main.dart:8:3: error: Expected ';' after this.
+  Widget build(BuildContext context)
+  ^^^^^^
+lib/main.dart:12:15: error: The method 'setState' isn't defined for the type 'MyApp'.
+    onPressed: setState(() {
+               ^^^^^^^^
+lib/screens/login.dart:22:10: error: Undefined name 'AuthService'.
+    final auth = AuthService();
+                 ^^^^^^^^^^^
+lib/screens/login.dart:23:5: error: The method 'signIn' isn't defined for the type 'dynamic'.
+    auth.signIn(email, password);
+         ^^^^^^
+lib/models/user.dart:5:3: error: The name 'id' is already defined.
+  final int id;
+            ^^
+lib/models/user.dart:6:3: error: A value of type 'String' can't be assigned to a variable of type 'int'.
+  final int name = '';
+                   ^^
+lib/utils/helpers.dart:10:12: error: Too many positional arguments: 1 allowed, but 2 found.
+    return formatDate(date, locale);
+           ^^^^^^^^^^
+lib/utils/helpers.dart:15:3: error: The return type 'int' isn't a 'String', as required by the closure's context.
+    return 42;
+    ^^^^^^
+lib/services/api.dart:30:22: error: The argument type 'Map<String, dynamic>' can't be assigned to the parameter type 'String'.
+    final response = http.post(url, body);
+                     ^^^^^^^^^
+lib/services/api.dart:35:5: error: Undefined name 'jsonDecode'.
+    jsonDecode(response.body);
+    ^^^^^^^^^^
+lib/services/api.dart:40:15: error: The getter 'statusCode' isn't defined for the type 'String'.
+    if (response.statusCode != 200) {
+                ^^^^^^^^^^
+lib/widgets/custom_button.dart:8:3: error: Missing concrete implementation of 'State.build'.
+lib/widgets/custom_button.dart:12:25: error: The argument type 'double' can't be assigned to the parameter type 'int'.
+    final borderRadius = BorderRadius.circular(radius);
+                         ^^^^^^^^^^^^^^^^^^^^^
+lib/widgets/custom_button.dart:18:5: error: Undefined name 'kPrimaryColor'.
+    kPrimaryColor;
+    ^^^^^^^^^^^^^
+lib/routes/router.dart:15:12: error: Expected an identifier.
+    return /home;
+           ^
+...[1 more errors]
+
+FAILURE: Build failed with an exception.
+* What went wrong:
+Execution failed for task ':app:compileFlutterBuildDebug'.
+> Process 'command '/usr/local/flutter/bin/flutter'' finished with non-zero exit value 1

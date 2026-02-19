@@ -147,6 +147,29 @@ Implemented `DartTestFilter` by extracting shared Dart test runner parsing logic
 - `fixtures/dart_test_failures.txt` (created)
 - `src/filters/snapshots/*dart_test*` (2 snapshot files)
 
+### Step 2.3: `FlutterBuildFilter` — strip build logs, keep status + errors ✅
+
+**Completed**: 2026-02-19
+
+Third filter, compressing `flutter build` output. Line-by-line regex classifier with 17 `LazyLock` patterns that strips Gradle task noise (50-200 lines), Xcode phases, downloads, deprecation warnings, CMake lines, and build tips.
+
+**Compression strategy**:
+- Strip: `> Task :` lines, deprecation/download/Note/Kotlin warnings, Xcode build phases, CMake lines, greeting, status messages, tips/upgrade notices, actionable tasks summary
+- Keep: build result (SUCCESS/FAILED), artifact path + size + inferred target (apk/web/ios/etc.), build duration (from Gradle summary or web compile timing), compilation errors with context (capped at 15), FAILURE block (Where + What went wrong)
+- Unknown failure (exit!=0, no patterns matched): last 10 lines
+- Passthrough: no build markers detected and exit==0
+
+**Data structure**: `BuildResult` with target (`&'static str`), artifact path/size/duration, errors (capped), failure block, success flag, total error count.
+
+7 fixture files: APK success, APK failure, web success, iOS failure, Gradle noise (50+ tasks), compile errors (16 errors for cap testing), empty.
+
+30 tests: 23 unit + 7 snapshot. Omnia feedback integrated: `infer_target` returns `&'static str`, tail collection optimized with `.rev().take()`, parameter renamed for clarity.
+
+**Key files modified**:
+- `src/filters/flutter_build.rs` (full rewrite: 17 regex patterns + BuildResult + parser + formatter + 30 tests)
+- `fixtures/flutter_build_*.txt` (7 files created)
+- `src/filters/snapshots/*flutter_build*` (7 snapshot files)
+
 ### Next Steps
 
-- **2.3**: `FlutterBuildFilter` — strip build logs, keep status + errors
+- **2.4**: `BuildRunnerFilter` — strip [INFO]/[FINE], keep summary + errors

@@ -1,0 +1,5 @@
+---
+source: src/filters/flutter_build.rs
+expression: result.output
+---
+flutter build: SUCCESS apk build/app/outputs/flutter-apk/app-release.apk (19.8MB) [1m 30s]

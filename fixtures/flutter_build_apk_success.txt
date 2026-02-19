@@ -1,0 +1,32 @@
+💪 Building with sound null safety 💪
+
+Running Gradle task 'assembleRelease'...
+> Task :app:compileFlutterBuildRelease
+> Task :app:packLibsflutterBuildRelease
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preReleaseBuild UP-TO-DATE
+> Task :app:mergeReleaseResources
+> Task :app:processReleaseResources
+> Task :app:compileReleaseKotlin
+> Task :app:javaPreCompileRelease
+> Task :app:compileReleaseJavaWithJavac
+> Task :app:bundleReleaseClassesToCompileJar
+> Task :app:bundleReleaseClassesToRuntimeJar
+> Task :app:mergeReleaseJavaResource
+> Task :app:dexBuilderRelease
+> Task :app:mergeProjectDexRelease
+> Task :app:mergeDexRelease
+> Task :app:mergeReleaseJniLibFolders
+> Task :app:mergeReleaseNativeLibs
+> Task :app:stripReleaseDebugSymbols
+> Task :app:validateSigningRelease
+> Task :app:packageRelease
+> Task :app:assembleRelease
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+You can use '--warning-mode all' to show the individual deprecation warnings.
+See https://docs.gradle.org/8.3/userguide/command_line_interface.html#sec:command_line_warnings
+
+BUILD SUCCESSFUL in 1m 30s
+22 actionable tasks: 20 executed, 2 up-to-date
+✓ Built build/app/outputs/flutter-apk/app-release.apk (19.8MB)

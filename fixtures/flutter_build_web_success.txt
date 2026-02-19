@@ -1,0 +1,4 @@
+💪 Building with sound null safety 💪
+
+Compiling lib/main.dart for the Web... 25.1s
+✓ Built build/web

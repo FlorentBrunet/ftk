@@ -30,7 +30,7 @@ Implement the highest-impact filters.
 
 - [x] 2.1. `FlutterTestFilter` — parse summary line, extract failures
 - [x] 2.2. `DartTestFilter` — same strategy as flutter test
-- [ ] 2.3. `FlutterBuildFilter` — strip build logs, keep status + errors
+- [x] 2.3. `FlutterBuildFilter` — strip build logs, keep status + errors
 - [ ] 2.4. `BuildRunnerFilter` — strip [INFO]/[FINE], keep summary + errors
 - [ ] 2.5. `DartAnalyzeFilter` — same strategy as flutter analyze
 - [ ] 2.6. Fixture files for each filter

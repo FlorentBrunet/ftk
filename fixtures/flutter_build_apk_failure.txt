@@ -1,0 +1,23 @@
+💪 Building with sound null safety 💪
+
+Running Gradle task 'assembleRelease'...
+> Task :app:compileFlutterBuildRelease
+> Task :app:packLibsflutterBuildRelease
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preReleaseBuild UP-TO-DATE
+> Task :app:mergeReleaseResources
+> Task :app:processReleaseResources
+> Task :app:compileReleaseKotlin
+
+FAILURE: Build failed with an exception.
+
+* Where:
+Build file '/Users/dev/myapp/android/app/build.gradle' line: 45
+
+* What went wrong:
+Execution failed for task ':app:compileReleaseKotlin'.
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
+   > Compilation error. See log for more details
+
+BUILD FAILED in 28s
+8 actionable tasks: 6 executed, 2 up-to-date

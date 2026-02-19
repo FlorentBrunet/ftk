@@ -1,0 +1,24 @@
+Building iOS application...
+Automatically signing iOS for device deployment using specified development team in Xcode project: ABC123DEF
+Running Xcode build...
+Xcode build done.
+CompileSwift normal arm64 /Users/dev/myapp/ios/Runner/AppDelegate.swift
+CompileSwift normal arm64 /Users/dev/myapp/ios/Runner/GeneratedPluginRegistrant.m
+CompileC /Users/dev/myapp/build/ios/Build/Intermediates.noindex/Runner.build/Release-iphoneos/Runner.build/Objects-normal/arm64/GeneratedPluginRegistrant.o
+Ld /Users/dev/myapp/build/ios/Build/Products/Release-iphoneos/Runner.app/Runner
+LinkStoryboards
+GenerateDSYMFile /Users/dev/myapp/build/ios/Build/Products/Release-iphoneos/Runner.app.dSYM
+CopyPlistFile /Users/dev/myapp/build/ios/Build/Products/Release-iphoneos/Runner.app/Info.plist
+ProcessProductPackaging /Users/dev/myapp/build/ios/Build/Products/Release-iphoneos/Runner.app
+/Users/dev/myapp/lib/screens/home.dart:42:10: error: The method 'fetchData' isn't defined for the type 'HomeState'.
+    await fetchData();
+          ^^^^^^^^^
+/Users/dev/myapp/lib/models/user.dart:15:3: error: Expected ';' after this.
+  String name
+  ^^^^^^
+/Users/dev/myapp/lib/services/api.dart:88:22: error: The argument type 'int' can't be assigned to the parameter type 'String'.
+    final response = http.get(endpoint, timeout);
+                     ^^^^^^^^
+
+Failed to build iOS app.
+Could not build the precompiled application for the device.
