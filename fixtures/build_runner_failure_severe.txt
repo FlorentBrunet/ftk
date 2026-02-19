@@ -1,0 +1,14 @@
+[INFO] Generating build script...
+[INFO] Generating build script completed, took 352ms
+[INFO] Initializing inputs
+[INFO] Reading cached asset graph...
+[INFO] Reading cached asset graph completed, took 46ms
+[INFO] Checking for updates since last build...
+[INFO] Checking for updates since last build completed, took 108ms
+[INFO] Running build...
+[SEVERE] Error running SourceGen on lib/models/user.dart:
+Could not generate 'toJson' code for 'User'.
+Field 'createdAt' has type 'DateTime', which is not supported.
+Ensure all fields have a supported type or provide a custom converter.
+[INFO] Running build completed, took 1.8s
+[INFO] Failed after 2.1s with 1 outputs (3 actions)

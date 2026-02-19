@@ -1,0 +1,9 @@
+---
+source: src/filters/build_runner.rs
+expression: result.output
+---
+build_runner: SUCCESS 3 outputs (9 actions) [4.5s]
+
+[WARNING] Skipping generation for lib/models/legacy.dart:
+Class 'LegacyModel' uses deprecated annotation @JsonKey.
+Consider migrating to the new @JsonValue annotation.

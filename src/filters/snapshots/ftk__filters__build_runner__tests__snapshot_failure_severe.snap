@@ -1,0 +1,10 @@
+---
+source: src/filters/build_runner.rs
+expression: result.output
+---
+build_runner: FAILED [2.1s]
+
+[SEVERE] Error running SourceGen on lib/models/user.dart:
+Could not generate 'toJson' code for 'User'.
+Field 'createdAt' has type 'DateTime', which is not supported.
+Ensure all fields have a supported type or provide a custom converter.

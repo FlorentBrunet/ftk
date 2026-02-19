@@ -1,0 +1,17 @@
+[INFO] Generating build script...
+[INFO] Generating build script completed, took 589ms
+[INFO] Initializing inputs
+[INFO] Building new asset graph...
+[INFO] Building new asset graph completed, took 1.2s
+[INFO] Checking for unexpected pre-existing outputs.
+[INFO] Checking for unexpected pre-existing outputs. completed, took 1ms
+[INFO] Running build...
+[INFO] 1.1s elapsed, 0/16 actions completed.
+[INFO] 3.4s elapsed, 4/16 actions completed.
+[INFO] 5.2s elapsed, 8/16 actions completed.
+[INFO] 8.7s elapsed, 12/16 actions completed.
+[INFO] 11.0s elapsed, 15/16 actions completed.
+[INFO] Running build completed, took 12.3s
+[INFO] Caching finalized dependency graph...
+[INFO] Caching finalized dependency graph completed, took 58ms
+[INFO] Succeeded after 13.0s with 8 outputs (112 actions)

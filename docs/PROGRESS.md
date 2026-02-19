@@ -170,6 +170,30 @@ Third filter, compressing `flutter build` output. Line-by-line regex classifier 
 - `fixtures/flutter_build_*.txt` (7 files created)
 - `src/filters/snapshots/*flutter_build*` (7 snapshot files)
 
+### Step 2.4: `BuildRunnerFilter` — strip [INFO]/[FINE], keep summary + errors ✅
+
+**Completed**: 2026-02-19
+
+Fourth filter, compressing `dart run build_runner build` output. 2-state machine parser (Scanning/CollectingContext) that strips `[INFO]` and `[FINE]` log noise while preserving the summary line, `[SEVERE]` blocks with multi-line context, and `[WARNING]` blocks with multi-line context.
+
+**Compression strategy**:
+- Strip: all `[INFO]` lines except final summary, all `[FINE]` lines, progress elapsed lines
+- Keep: summary line (`Succeeded/Failed after Xs with N outputs (M actions)`), `[SEVERE]` blocks with context (capped at 10), `[WARNING]` blocks with context (capped at 10)
+- Output format: `build_runner: SUCCESS 2 outputs (7 actions) [6.4s]` or `build_runner: FAILED [2.1s]` + error blocks
+- Passthrough: no log prefixes detected and exit==0
+- Failure fallback: show last 10 lines when failed without specific SEVERE blocks
+
+**Data structure**: `BuildRunnerResult` with `Option<bool>` succeeded, duration, outputs/actions counts, severe/warning blocks with caps, `has_any_marker` flag (Omnia feedback: avoids redundant line iteration).
+
+7 fixture files: cached success, full build with progress, single SEVERE failure, multiple SEVERE + WARNING, success with warnings, verbose with [FINE], empty.
+
+31 tests: 24 unit + 7 snapshot. Omnia feedback integrated: removed unused `PROGRESS_RE`, added `has_any_marker` to avoid double iteration, renamed `MAX_WARNINGS` → `MAX_WARNING_BLOCKS`, improved failure fallback logic.
+
+**Key files modified**:
+- `src/filters/build_runner.rs` (full rewrite: 2-state parser + formatter + 31 tests)
+- `fixtures/build_runner_*.txt` (7 files created)
+- `src/filters/snapshots/*build_runner*` (7 snapshot files)
+
 ### Next Steps
 
-- **2.4**: `BuildRunnerFilter` — strip [INFO]/[FINE], keep summary + errors
+- **2.5**: `DartAnalyzeFilter` — same strategy as flutter analyze

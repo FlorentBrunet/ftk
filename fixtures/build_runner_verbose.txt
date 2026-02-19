@@ -1,0 +1,24 @@
+[INFO] Generating build script...
+[FINE] Resolved 12 packages in build script
+[INFO] Generating build script completed, took 523ms
+[FINE] Using cached build script
+[INFO] Initializing inputs
+[FINE] Reading package config from .dart_tool/package_config.json
+[INFO] Reading cached asset graph...
+[FINE] Asset graph contains 42 nodes
+[INFO] Reading cached asset graph completed, took 52ms
+[INFO] Checking for updates since last build...
+[FINE] No updates detected for json_serializable
+[FINE] No updates detected for freezed
+[FINE] Checking source_gen for changes
+[INFO] Checking for updates since last build completed, took 198ms
+[INFO] Running build...
+[FINE] Running json_serializable on lib/models/user.dart
+[FINE] Running json_serializable on lib/models/order.dart
+[FINE] Running freezed on lib/models/state.dart
+[FINE] Completed json_serializable in 1.2s
+[FINE] Completed freezed in 2.1s
+[INFO] Running build completed, took 3.8s
+[INFO] Caching finalized dependency graph...
+[INFO] Caching finalized dependency graph completed, took 31ms
+[INFO] Succeeded after 4.2s with 3 outputs (15 actions)

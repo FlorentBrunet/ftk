@@ -1,0 +1,19 @@
+[INFO] Generating build script...
+[INFO] Generating build script completed, took 412ms
+[INFO] Initializing inputs
+[INFO] Reading cached asset graph...
+[INFO] Reading cached asset graph completed, took 51ms
+[INFO] Checking for updates since last build...
+[INFO] Checking for updates since last build completed, took 215ms
+[INFO] Running build...
+[SEVERE] Error running JsonSerializableGenerator on lib/models/user.dart:
+Could not generate 'fromJson' code for 'User'.
+Constructor has required parameter 'id' without a default value.
+[SEVERE] Error running JsonSerializableGenerator on lib/models/order.dart:
+Missing required field 'total' in class 'Order'.
+No 'fromJson' constructor was found.
+[WARNING] Skipping generation for lib/models/legacy.dart:
+Class 'LegacyModel' uses deprecated annotation @JsonKey.
+Consider migrating to the new @JsonValue annotation.
+[INFO] Running build completed, took 3.5s
+[INFO] Failed after 4.0s with 0 outputs (5 actions)

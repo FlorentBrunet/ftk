@@ -1,0 +1,17 @@
+---
+source: src/filters/build_runner.rs
+expression: result.output
+---
+build_runner: FAILED [4.0s]
+
+[SEVERE] Error running JsonSerializableGenerator on lib/models/user.dart:
+Could not generate 'fromJson' code for 'User'.
+Constructor has required parameter 'id' without a default value.
+
+[SEVERE] Error running JsonSerializableGenerator on lib/models/order.dart:
+Missing required field 'total' in class 'Order'.
+No 'fromJson' constructor was found.
+
+[WARNING] Skipping generation for lib/models/legacy.dart:
+Class 'LegacyModel' uses deprecated annotation @JsonKey.
+Consider migrating to the new @JsonValue annotation.
