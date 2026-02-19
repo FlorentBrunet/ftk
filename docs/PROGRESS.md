@@ -75,6 +75,31 @@ Edge cases handled: no settings.json, no hooks key, malformed JSON (returns erro
 **Key files modified**:
 - `src/init.rs` (full rewrite: install_hook, patch_settings, is_ftk_entry, is_ftk_hook_registered + 8 tests)
 
+### Step 1.5: End-to-end test: `ftk flutter analyze` produces compressed output ✅
+
+**Completed**: 2026-02-19
+
+First integration tests validating the full pipeline: CLI dispatch → command execution → filter compression → tracking → output.
+
+**Approach**: fake `flutter` shell script (outputs fixture content via `cat` from companion files) + PATH manipulation + HOME isolation for SQLite DB. Zero production code changes.
+
+7 tests:
+- `test_clean_output` — clean fixture → "flutter analyze: ok", exit 0
+- `test_issues_compressed` — mixed issues → summary + grouped errors/warnings/info, exit 2
+- `test_errors_only` — 4 errors → "flutter analyze: 4 errors", exit 2
+- `test_empty_output` — empty → empty stdout, exit 0
+- `test_compression_ratio` — many issues → output shorter than input
+- `test_stderr_included` — stderr → `[stderr]` section in output
+- `test_version_flag` — `ftk --version` → starts with "ftk "
+
+**Key files modified**:
+- `tests/integration/main.rs` (created: 7 tests + 2 helpers)
+- `tests/integration/.gitkeep` (deleted)
+
+## Phase 1 Complete ✅
+
+All 5 steps of Phase 1 are done. The first filter (`flutter analyze`) works end-to-end with real token savings.
+
 ### Next Steps
 
-- **1.5**: End-to-end test: `ftk flutter analyze` produces compressed output
+- **Phase 2**: Core Filters (flutter test, dart test, flutter build, build_runner, dart analyze)

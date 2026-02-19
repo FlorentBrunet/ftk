@@ -20,7 +20,7 @@ Implement the first real filter to validate the end-to-end pipeline.
 - [x] 1.2. Implement `FlutterAnalyzeFilter` compression logic
 - [x] 1.3. Snapshot tests with insta
 - [x] 1.4. Implement `ftk init --global` (install hook + patch settings.json)
-- [ ] 1.5. End-to-end test: `ftk flutter analyze` produces compressed output
+- [x] 1.5. End-to-end test: `ftk flutter analyze` produces compressed output
 
 **Milestone**: First command produces real token savings.
 
