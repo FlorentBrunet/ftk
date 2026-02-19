@@ -55,7 +55,9 @@ pub struct FilterRegistry {
 
 impl FilterRegistry {
     /// Create a new registry with all built-in filters.
-    /// Order matters: first match wins.
+    /// Order matters: first match wins. More specific patterns must come
+    /// before general ones (e.g. BuildRunnerFilter before FlutterPubFilter,
+    /// since "flutter pub run build_runner" matches both).
     pub fn new() -> Self {
         let mut registry = Self {
             filters: Vec::new(),
@@ -65,9 +67,9 @@ impl FilterRegistry {
         registry.register(Box::new(flutter_analyze::FlutterAnalyzeFilter));
         registry.register(Box::new(dart_analyze::DartAnalyzeFilter));
         registry.register(Box::new(dart_test::DartTestFilter));
+        registry.register(Box::new(build_runner::BuildRunnerFilter));
         registry.register(Box::new(flutter_doctor::FlutterDoctorFilter));
         registry.register(Box::new(flutter_pub::FlutterPubFilter));
-        registry.register(Box::new(build_runner::BuildRunnerFilter));
         registry
     }
 
@@ -116,5 +118,33 @@ mod tests {
         let result = FilterResult::passthrough("hello", " world");
         assert_eq!(result.output, "hello world");
         assert_eq!(result.input_tokens, result.output_tokens);
+    }
+
+    #[test]
+    fn test_registry_build_runner_dart_run() {
+        let registry = FilterRegistry::new();
+        let filter = registry.find_filter(&["dart", "run", "build_runner", "build"]);
+        assert!(filter.is_some());
+        assert_eq!(filter.unwrap().name(), "build_runner");
+    }
+
+    #[test]
+    fn test_registry_build_runner_flutter_pub_run() {
+        let registry = FilterRegistry::new();
+        let filter = registry.find_filter(&["flutter", "pub", "run", "build_runner", "build"]);
+        assert!(filter.is_some());
+        assert_eq!(
+            filter.unwrap().name(),
+            "build_runner",
+            "build_runner must match before flutter pub"
+        );
+    }
+
+    #[test]
+    fn test_registry_flutter_pub_get() {
+        let registry = FilterRegistry::new();
+        let filter = registry.find_filter(&["flutter", "pub", "get"]);
+        assert!(filter.is_some());
+        assert_eq!(filter.unwrap().name(), "flutter pub");
     }
 }

@@ -236,6 +236,34 @@ Audit checkpoint confirming all Phase 2 filters have adequate fixture coverage. 
 
 **Findings**: no gaps, no orphaned fixtures, no missing scenarios. 160 tests pass. Stub filters (flutter_doctor, flutter_pub) will get fixtures in Phase 3.
 
+### Step 2.7: Update hook script with all patterns ✅
+
+**Completed**: 2026-02-19
+
+Synchronized hook script patterns with implemented filters and fixed a registry ordering bug.
+
+**Hook script changes** (`hooks/ftk-rewrite.sh`):
+- Reordered elifs: specific patterns (`dart run build_runner`, `flutter pub run build_runner`) now come before general patterns (`flutter (build|test|analyze|doctor|pub)`, `dart (analyze|test)`)
+- Removed `flutter run` (interactive, blocks with `Command::output()`), `flutter clean` (no filter), `dart compile` (no filter yet)
+- Previously, `flutter pub run build_runner` elif was dead code (caught by `flutter pub` first)
+
+**Registry bug fix** (`src/filters/mod.rs`):
+- Moved BuildRunnerFilter before FlutterDoctorFilter and FlutterPubFilter
+- FlutterPubFilter (checks 2 parts: `flutter pub`) was shadowing BuildRunnerFilter (checks 4 parts: `flutter pub run build_runner`)
+- Added comment documenting the ordering constraint
+
+**3 new registry-level tests**: build_runner via dart run, build_runner via flutter pub run (must match before flutter pub), flutter pub get.
+
+163 tests pass (160 existing + 3 new). Clippy clean.
+
+**Key files modified**:
+- `hooks/ftk-rewrite.sh` (reordered elifs, trimmed patterns)
+- `src/filters/mod.rs` (registry reordering + 3 tests)
+
+## Phase 2 Complete ✅
+
+All 7 steps of Phase 2 are done. Six filters with compression (flutter_analyze, dart_analyze, flutter_test, dart_test, flutter_build, build_runner) + two stubs (flutter_doctor, flutter_pub). 33 fixture files, 163 tests.
+
 ### Next Steps
 
-- **2.7**: Update hook script with all patterns
+- **Phase 3**: Analytics and Polish (flutter_doctor, flutter_pub, ftk gain, config, colored output)

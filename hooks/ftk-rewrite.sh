@@ -40,20 +40,22 @@ fi
 
 REWRITTEN=""
 
-# --- Flutter commands ---
-if echo "$MATCH_CMD" | grep -qE '^flutter[[:space:]]+(build|test|analyze|doctor|pub|run|clean)([[:space:]]|$)'; then
-  REWRITTEN="${ENV_PREFIX}ftk ${MATCH_CMD}"
-
-# --- Dart commands ---
-elif echo "$MATCH_CMD" | grep -qE '^dart[[:space:]]+(analyze|test|compile)([[:space:]]|$)'; then
-  REWRITTEN="${ENV_PREFIX}ftk ${MATCH_CMD}"
+# Specific patterns first (more specific before general to avoid shadowing)
 
 # --- build_runner via dart run ---
-elif echo "$MATCH_CMD" | grep -qE '^dart[[:space:]]+run[[:space:]]+build_runner([[:space:]]|$)'; then
+if echo "$MATCH_CMD" | grep -qE '^dart[[:space:]]+run[[:space:]]+build_runner([[:space:]]|$)'; then
   REWRITTEN="${ENV_PREFIX}ftk ${MATCH_CMD}"
 
 # --- build_runner via flutter pub run ---
 elif echo "$MATCH_CMD" | grep -qE '^flutter[[:space:]]+pub[[:space:]]+run[[:space:]]+build_runner([[:space:]]|$)'; then
+  REWRITTEN="${ENV_PREFIX}ftk ${MATCH_CMD}"
+
+# --- Flutter commands ---
+elif echo "$MATCH_CMD" | grep -qE '^flutter[[:space:]]+(build|test|analyze|doctor|pub)([[:space:]]|$)'; then
+  REWRITTEN="${ENV_PREFIX}ftk ${MATCH_CMD}"
+
+# --- Dart commands ---
+elif echo "$MATCH_CMD" | grep -qE '^dart[[:space:]]+(analyze|test)([[:space:]]|$)'; then
   REWRITTEN="${ENV_PREFIX}ftk ${MATCH_CMD}"
 fi
 
