@@ -33,6 +33,7 @@ bash -n hooks/ftk-rewrite.sh  # Validate hook script syntax
 - **Hook system**: `hooks/ftk-rewrite.sh` is a Claude Code PreToolUse hook that rewrites `flutter/dart` commands to `ftk flutter/dart`. Registered in `~/.claude/settings.json`.
 - **Filter pipeline**: `src/filters/mod.rs` defines the `CommandFilter` trait. Each filter matches a command pattern and compresses its output. `FilterRegistry` holds all filters; first match wins.
 - **Execution flow**: `main.rs` dispatches by first arg (`flutter`/`dart` → `run_filtered`, meta commands → dedicated modules). `runner.rs` spawns the real command and captures output. The matching filter compresses it. `tracking.rs` records metrics in SQLite.
+- **Passthrough fallback**: The hook rewrites *all* `flutter`/`dart` commands to `ftk flutter`/`ftk dart`. If no filter matches the subcommand (e.g. `flutter create`), `run_filtered` returns the raw output unchanged via `FilterResult::passthrough`. This ensures unsupported subcommands work transparently.
 - **Adding a filter**: see `docs/FILTERS.md` for the step-by-step guide.
 
 ## Key Files
