@@ -194,6 +194,30 @@ Fourth filter, compressing `dart run build_runner build` output. 2-state machine
 - `fixtures/build_runner_*.txt` (7 files created)
 - `src/filters/snapshots/*build_runner*` (7 snapshot files)
 
+### Step 2.5: `DartAnalyzeFilter` — same strategy as flutter analyze ✅
+
+**Completed**: 2026-02-19
+
+Implemented `DartAnalyzeFilter` by extracting shared Dart analyzer parsing logic into `analyze_common.rs`, following the `test_common.rs` pattern from step 2.2. Both `FlutterAnalyzeFilter` and `DartAnalyzeFilter` are now thin wrappers delegating to `compress_analyze_output()`, differing only in the command prefix.
+
+**Refactoring**:
+- Extracted all parsing logic (Severity, AnalyzeIssue, IssueGroup, BULLET_SEP, parsing/grouping/formatting functions) into `analyze_common.rs` with `pub(super)` visibility
+- `format_summary()` parameterized with `command_prefix: &str` instead of hardcoded `"flutter analyze"`
+- `compress_analyze_output()` consolidates the full pipeline — each filter's `compress()` is a one-line delegation
+- Location deduplication after column stripping (Omnia feedback: prevents duplicate locations wasting tokens)
+
+13 new tests for dart_analyze (11 unit + 2 snapshot), 3 shared tests in analyze_common. Zero regression on flutter_analyze (21 tests unchanged).
+
+**Key files modified**:
+- `src/filters/analyze_common.rs` (created: shared parsing module, 3 tests)
+- `src/filters/flutter_analyze.rs` (refactored to thin wrapper, 21 tests)
+- `src/filters/dart_analyze.rs` (implemented: compress + 13 tests)
+- `src/filters/mod.rs` (added `mod analyze_common`)
+- `fixtures/dart_analyze_clean.txt` (created)
+- `fixtures/dart_analyze_issues.txt` (created)
+- `src/filters/snapshots/*dart_analyze*` (2 snapshot files)
+
 ### Next Steps
 
-- **2.5**: `DartAnalyzeFilter` — same strategy as flutter analyze
+- **2.6**: Fixture files for each filter (review completeness)
+- **2.7**: Update hook script with all patterns

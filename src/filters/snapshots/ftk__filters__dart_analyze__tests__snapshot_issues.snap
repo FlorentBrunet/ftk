@@ -1,0 +1,11 @@
+---
+source: src/filters/dart_analyze.rs
+expression: result.output
+---
+dart analyze: 2 errors, 2 warnings, 2 info
+error: The method 'bar' isn't defined for the class 'Foo' (undefined_method) at lib/foo.dart:18
+error: Expected a value of type 'int', but got one of type 'String' (argument_type_not_assignable) at lib/converter.dart:9
+warning: 'OldClass' is deprecated and shouldn't be used (deprecated_member_use) at lib/legacy.dart:15
+warning: Dead code after return statement (dead_code) at lib/utils.dart:33
+info: Unused import (unused_import) at lib/helpers.dart:1
+info: Prefer const constructors (prefer_const_constructors) at lib/app.dart:22

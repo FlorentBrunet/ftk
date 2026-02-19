@@ -1,0 +1,10 @@
+Analyzing my_app...
+
+   info • Unused import • lib/helpers.dart:1:8 • unused_import
+   info • Prefer const constructors • lib/app.dart:22:12 • prefer_const_constructors
+warning • 'OldClass' is deprecated and shouldn't be used • lib/legacy.dart:15:10 • deprecated_member_use
+warning • Dead code after return statement • lib/utils.dart:33:5 • dead_code
+  error • The method 'bar' isn't defined for the class 'Foo' • lib/foo.dart:18:5 • undefined_method
+  error • Expected a value of type 'int', but got one of type 'String' • lib/converter.dart:9:22 • argument_type_not_assignable
+
+6 issues found. (ran in 1.2s)

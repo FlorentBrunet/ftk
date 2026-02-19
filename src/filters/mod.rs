@@ -1,3 +1,4 @@
+mod analyze_common;
 mod build_runner;
 pub mod common;
 mod dart_analyze;
