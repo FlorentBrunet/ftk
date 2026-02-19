@@ -217,7 +217,25 @@ Implemented `DartAnalyzeFilter` by extracting shared Dart analyzer parsing logic
 - `fixtures/dart_analyze_issues.txt` (created)
 - `src/filters/snapshots/*dart_analyze*` (2 snapshot files)
 
+### Step 2.6: Fixture files for each filter (review completeness) ✅
+
+**Completed**: 2026-02-19
+
+Audit checkpoint confirming all Phase 2 filters have adequate fixture coverage. No code changes — fixtures were created incrementally during steps 2.1–2.5.
+
+**Fixture inventory (33 files, all referenced by tests)**:
+
+| Filter | Dedicated | Shared | Total | Scenarios |
+|--------|-----------|--------|-------|-----------|
+| flutter_analyze | 8 | 0 | 8 | clean, mixed, errors-only, warnings/infos, ANSI, empty, single, many (dedup) |
+| dart_analyze | 2 | 0 | 2 | clean, mixed (shared logic tested by flutter_analyze's 8) |
+| flutter_test | 7 | 0 | 7 | all-passed, failures, skipped, all-failed, mixed, empty, single-failure |
+| dart_test | 2 | 2 | 4 | all-passed, failures + shared: with_skipped, empty |
+| flutter_build | 7 | 0 | 7 | apk success/failure, web success, ios failure, gradle noise, compile errors, empty |
+| build_runner | 7 | 0 | 7 | cached success, full build, single SEVERE, multiple SEVERE, warnings, verbose, empty |
+
+**Findings**: no gaps, no orphaned fixtures, no missing scenarios. 160 tests pass. Stub filters (flutter_doctor, flutter_pub) will get fixtures in Phase 3.
+
 ### Next Steps
 
-- **2.6**: Fixture files for each filter (review completeness)
 - **2.7**: Update hook script with all patterns

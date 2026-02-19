@@ -33,7 +33,7 @@ Implement the highest-impact filters.
 - [x] 2.3. `FlutterBuildFilter` — strip build logs, keep status + errors
 - [x] 2.4. `BuildRunnerFilter` — strip [INFO]/[FINE], keep summary + errors
 - [x] 2.5. `DartAnalyzeFilter` — same strategy as flutter analyze
-- [ ] 2.6. Fixture files for each filter
+- [x] 2.6. Fixture files for each filter
 - [ ] 2.7. Update hook script with all patterns
 
 **Milestone**: All HIGH priority commands have working filters.
