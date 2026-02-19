@@ -1,0 +1,5 @@
+---
+source: src/filters/dart_test.rs
+expression: result.output
+---
+dart test: 5 passed (00:05)

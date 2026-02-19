@@ -1,0 +1,35 @@
+00:00 +0: loading test/counter_test.dart
+00:01 +0: Counter initial value is zero
+00:01 +1: Counter initial value is zero
+00:01 +1: Counter increments correctly
+00:02 +2: Counter increments correctly
+00:02 +2: Counter decrements below zero
+00:03 +2 -1: Counter decrements below zero
+  Expected: <-1>
+    Actual: <0>
+     Which: is not equal to expected value
+
+  package:test_api                                    expect
+  package:flutter_test/src/widget_tester.dart 456:18  expect
+  test/counter_test.dart 42:5                         main.<fn>
+
+To run this test again: dart test test/counter_test.dart --plain-name 'Counter decrements below zero'
+
+00:03 +2 -1: Counter handles overflow
+00:04 +3 -1: Counter handles overflow
+00:04 +3 -1: Counter toString formats correctly
+00:04 +3 -2: Counter toString formats correctly
+  Expected: 'Count: 5'
+    Actual: 'Counter(5)'
+     Which: is different.
+            Expected: Count: 5
+              Actual: Counter(5)
+                      ^
+            Differ at offset 0
+
+  package:test_api                  expect
+  test/counter_test.dart 67:5       main.<fn>
+
+To run this test again: dart test test/counter_test.dart --plain-name 'Counter toString formats correctly'
+
+00:04 +3 -2: Some tests failed.

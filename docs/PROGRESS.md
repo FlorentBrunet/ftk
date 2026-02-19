@@ -1,6 +1,6 @@
 # FTK — Progress
 
-## Current Phase: Phase 1 — First Working Filter
+## Current Phase: Phase 2 — Core Filters
 
 ### Step 1.1: Capture `flutter analyze` fixture files ✅
 
@@ -124,6 +124,29 @@ Second filter, compressing `flutter test` expanded-reporter output. State machin
 - `fixtures/flutter_test_*.txt` (7 files created)
 - `src/filters/snapshots/*flutter_test*` (7 snapshot files)
 
+### Step 2.2: `DartTestFilter` — same strategy as flutter test ✅
+
+**Completed**: 2026-02-19
+
+Implemented `DartTestFilter` by extracting shared Dart test runner parsing logic into `test_common.rs`. Both `FlutterTestFilter` and `DartTestFilter` are now thin wrappers delegating to `compress_test_output()`, differing only in the command prefix.
+
+**Refactoring**:
+- Extracted all parsing logic (regexes, structs, state machine, formatters) from `flutter_test.rs` into `test_common.rs` with `pub(super)` visibility
+- `format_summary()` parameterized with `command_prefix: &str` instead of hardcoded `"flutter test"`
+- `compress_test_output()` consolidates the full compression pipeline — each filter's `compress()` is a one-line delegation
+- ANSI stripping now applied to stderr as well (Omnia feedback)
+
+12 tests for dart_test: 10 unit + 2 snapshot. Zero regression on flutter_test (25 tests unchanged). 2 shared tests in test_common.
+
+**Key files modified**:
+- `src/filters/test_common.rs` (created: shared parsing module, 2 tests)
+- `src/filters/flutter_test.rs` (refactored to thin wrapper, 25 tests)
+- `src/filters/dart_test.rs` (implemented: compress + 12 tests)
+- `src/filters/mod.rs` (added `mod test_common`)
+- `fixtures/dart_test_all_passed.txt` (created)
+- `fixtures/dart_test_failures.txt` (created)
+- `src/filters/snapshots/*dart_test*` (2 snapshot files)
+
 ### Next Steps
 
-- **2.2**: `DartTestFilter` — same strategy as flutter test
+- **2.3**: `FlutterBuildFilter` — strip build logs, keep status + errors

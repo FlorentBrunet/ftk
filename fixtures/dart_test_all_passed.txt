@@ -1,0 +1,12 @@
+00:00 +0: loading test/widget_test.dart
+00:02 +0: Counter increments smoke test
+00:02 +1: Counter increments smoke test
+00:02 +1: Counter decrements smoke test
+00:03 +2: Counter decrements smoke test
+00:03 +2: Counter resets to zero
+00:03 +3: Counter resets to zero
+00:03 +3: Widget renders correctly
+00:04 +4: Widget renders correctly
+00:04 +4: Navigation pushes to detail page
+00:05 +5: Navigation pushes to detail page
+00:05 +5: All tests passed!

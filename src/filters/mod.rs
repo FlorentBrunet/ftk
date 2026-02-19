@@ -7,6 +7,7 @@ mod flutter_build;
 mod flutter_doctor;
 mod flutter_pub;
 mod flutter_test;
+mod test_common;
 
 /// Result of filtering a command's output.
 pub struct FilterResult {
