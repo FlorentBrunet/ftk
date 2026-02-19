@@ -1,0 +1,18 @@
+Doctor summary (to see all details, run flutter doctor -v):
+[✓] Flutter (Channel stable, 3.24.5, on macOS 15.2 24C101 darwin-arm64, locale en-US)
+[!] Android toolchain - develop for Android devices (Android SDK version 35.0.0)
+    ✗ cmdline-tools component is missing
+      Run `path/to/sdkmanager --install "cmdline-tools;latest"`
+      See https://developer.android.com/studio/command-line for more details.
+    ✗ Android license status unknown.
+      Run `flutter doctor --android-licenses` to accept the SDK licenses.
+      See https://flutter.dev/to/linux-android-setup for more details.
+[✓] Xcode - develop for iOS and macOS (Xcode 16.2)
+[✓] Chrome - develop for the web
+[!] Android Studio (version 2024.2)
+    ✗ Unable to find bundled Java version.
+[✓] VS Code (version 1.96.2)
+[✓] Connected device (2 available)
+[✓] Network resources
+
+! Doctor found issues in 2 categories.

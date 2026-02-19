@@ -40,7 +40,7 @@ Implement the highest-impact filters.
 
 ## Phase 3: Analytics and Polish
 
-- [ ] 3.1. `FlutterDoctorFilter` — keep status icons + issues only
+- [x] 3.1. `FlutterDoctorFilter` — keep status icons + issues only
 - [ ] 3.2. `FlutterPubFilter` — summary of changed dependencies
 - [ ] 3.3. `ftk gain` — full analytics display with per-command breakdown
 - [ ] 3.4. `ftk config --create` — generate default config file

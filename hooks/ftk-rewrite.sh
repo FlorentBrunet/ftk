@@ -28,6 +28,12 @@ case "$CMD" in
   *'|'*)  exit 0 ;;
 esac
 
+# Skip interactive subcommands (incompatible with piped stdin/stdout)
+case "$CMD" in
+  *'doctor'*'--android-licenses'*) exit 0 ;;
+  *'doctor'*'--machine'*) exit 0 ;;
+esac
+
 # Strip leading env var assignments for matching
 ENV_PREFIX=""
 MATCH_CMD="$CMD"

@@ -1,0 +1,5 @@
+---
+source: src/filters/flutter_doctor.rs
+expression: result.output
+---
+

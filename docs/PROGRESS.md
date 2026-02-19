@@ -264,6 +264,32 @@ Synchronized hook script patterns with implemented filters and fixed a registry 
 
 All 7 steps of Phase 2 are done. Six filters with compression (flutter_analyze, dart_analyze, flutter_test, dart_test, flutter_build, build_runner) + two stubs (flutter_doctor, flutter_pub). 33 fixture files, 163 tests.
 
+## Phase 3: Analytics and Polish
+
+### Step 3.1: `FlutterDoctorFilter` — keep status icons + issues only ✅
+
+**Completed**: 2026-02-19
+
+Seventh filter, compressing `flutter doctor` output. Line-by-line section parser that strips verbose detail under passing sections while keeping all diagnostic information for non-passing sections.
+
+**Compression strategy**:
+- Strip: "Doctor summary..." header, verbose detail bullets (•) under passing [✓] sections, ultra-verbose trace lines (`[ +NNms]`), summary footer, issue context (URLs, "Run ...", "See ...")
+- Keep: summary line (`flutter doctor: ok` or `flutter doctor: N issues`), all section headers ([✓]/[!]/[✗]), issue lines (✗) under non-passing sections, detail bullets (•) under non-passing sections (contain diagnostic info)
+- Passthrough: `--machine` JSON output, unknown format (no section markers)
+
+**Hook script update**: added `--android-licenses` and `--machine` skip (interactive/JSON incompatible with piped stdin/stdout).
+
+5 fixture files: ok, issues (2 categories), verbose ok (all detail bullets), verbose issues (mixed), empty.
+
+22 tests: 17 unit + 5 snapshot. Omnia feedback integrated: removed redundant `.clone()` on passthrough paths.
+
+**Key files modified**:
+- `src/filters/flutter_doctor.rs` (full rewrite: section parser + formatter + 22 tests)
+- `fixtures/flutter_doctor_*.txt` (5 files created)
+- `hooks/ftk-rewrite.sh` (added `--android-licenses` and `--machine` skip)
+- `src/filters/snapshots/*flutter_doctor*` (5 snapshot files)
+
 ### Next Steps
 
-- **Phase 3**: Analytics and Polish (flutter_doctor, flutter_pub, ftk gain, config, colored output)
+- **3.2**: `FlutterPubFilter` — summary of changed dependencies
+- **3.3**: `ftk gain` — full analytics display with per-command breakdown
