@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use anyhow::Result;
 
-use crate::output;
+use crate::output::{self, Style};
 
 const HISTORY_LIMIT: usize = 20;
 
@@ -42,7 +42,8 @@ pub fn run(args: &[String]) -> Result<()> {
             .take(HISTORY_LIMIT)
             .collect();
 
-        print!("{}", format_history(&entries));
+        let style = Style::new(cfg.display.colors);
+        print!("{}", format_history(&entries, &style));
     } else {
         // Collect all rows for summary + breakdown
         let rows: Vec<CommandRow> = stmt
@@ -67,11 +68,12 @@ pub fn run(args: &[String]) -> Result<()> {
             return Ok(());
         }
 
+        let style = Style::new(cfg.display.colors);
         let summary = compute_summary(&rows);
         let breakdown = compute_breakdown(&rows);
 
-        print!("{}", format_summary(&summary));
-        let table = format_breakdown(&breakdown);
+        print!("{}", format_summary(&summary, &style));
+        let table = format_breakdown(&breakdown, &style);
         if !table.is_empty() {
             print!("\n{}", table);
         }
@@ -200,46 +202,46 @@ fn command_category(cmd: &str) -> String {
 // Formatting
 // ---------------------------------------------------------------------------
 
-fn format_summary(summary: &GainSummary) -> String {
+fn format_summary(summary: &GainSummary, style: &Style) -> String {
     let pct = if summary.total_input > 0 {
         (summary.total_saved as f64 / summary.total_input as f64) * 100.0
     } else {
         0.0
     };
 
+    let saved_line = format!("{} ({:.1}%)", format_tokens(summary.total_saved), pct);
+
     format!(
-        "\
-FTK Token Savings
-═══════════════════════════════════════════════════════════
-Total commands:  {}
-Input tokens:    {}
-Output tokens:   {}
-Tokens saved:    {} ({:.1}%)
-",
+        "{}\n{}\nTotal commands:  {}\nInput tokens:    {}\nOutput tokens:   {}\nTokens saved:    {}\n",
+        style.bold("FTK Token Savings"),
+        style.dim("═══════════════════════════════════════════════════════════"),
         summary.total_commands,
         format_tokens(summary.total_input),
         format_tokens(summary.total_output),
-        format_tokens(summary.total_saved),
-        pct,
+        style.bold_green(&saved_line),
     )
 }
 
-fn format_breakdown(stats: &[CommandStats]) -> String {
+fn format_breakdown(stats: &[CommandStats], style: &Style) -> String {
     if stats.is_empty() {
         return String::new();
     }
 
     let mut out = String::new();
-    out.push_str("Command              Count    Saved   Avg%  Avg time\n");
-    out.push_str("──────────────────── ───── ──────── ────── ─────────\n");
+    out.push_str(&style.bold("Command              Count    Saved   Avg%  Avg time"));
+    out.push('\n');
+    out.push_str(&style.dim("──────────────────── ───── ──────── ────── ─────────"));
+    out.push('\n');
 
     for s in stats {
+        let pct_str = format!("{:>5.1}%", s.avg_pct);
+        let pct_colored = style.pct_color(s.avg_pct, &pct_str);
         out.push_str(&format!(
-            "{:<20} {:>5} {:>8} {:>5.1}% {:>9}\n",
+            "{:<20} {:>5} {:>8} {} {:>9}\n",
             truncate(&s.category, 20),
             s.count,
             format_tokens(s.total_saved),
-            s.avg_pct,
+            pct_colored,
             output::format_duration(s.avg_time_ms as u64),
         ));
     }
@@ -247,38 +249,38 @@ fn format_breakdown(stats: &[CommandStats]) -> String {
     out
 }
 
-fn format_history(entries: &[HistoryEntry]) -> String {
+fn format_history(entries: &[HistoryEntry], style: &Style) -> String {
     if entries.is_empty() {
-        return "\
-FTK Command History
-═══════════════════════════════════════════════════════════
-No commands recorded yet.
-Run some flutter/dart commands through ftk to see savings.
-"
-        .to_string();
+        return format!(
+            "{}\n{}\nNo commands recorded yet.\nRun some flutter/dart commands through ftk to see savings.\n",
+            style.bold("FTK Command History"),
+            style.dim("═══════════════════════════════════════════════════════════"),
+        );
     }
 
+    let title = format!("FTK Command History (last {})", entries.len());
     let mut out = format!(
-        "\
-FTK Command History (last {})
-═══════════════════════════════════════════════════════════
-",
-        entries.len()
+        "{}\n{}\n",
+        style.bold(&title),
+        style.dim("═══════════════════════════════════════════════════════════"),
     );
 
-    out.push_str("Date        Command                    Input → Output  Saved\n");
-    out.push_str("─────────── ──────────────────────── ─────── ─ ─────── ──────\n");
+    out.push_str(&style.bold("Date        Command                    Input → Output  Saved"));
+    out.push('\n');
+    out.push_str(&style.dim("─────────── ──────────────────────── ─────── ─ ─────── ──────"));
+    out.push('\n');
 
     for e in entries {
-        // Parse timestamp "YYYY-MM-DD HH:MM:SS" → "MM-DD HH:MM"
         let ts_short = format_timestamp(&e.timestamp);
+        let pct_str = format!("{:>5.1}%", e.savings_pct);
+        let pct_colored = style.pct_color(e.savings_pct, &pct_str);
         out.push_str(&format!(
-            "{}  {:<24} {:>7} → {:<7} {:>5.1}%\n",
+            "{}  {:<24} {:>7} → {:<7} {}\n",
             ts_short,
             truncate(&e.command, 24),
             format_number(e.input_tokens),
             format_number(e.output_tokens),
-            e.savings_pct,
+            pct_colored,
         ));
     }
 
@@ -475,7 +477,7 @@ mod tests {
             total_output: 23_400,
             total_saved: 132_800,
         };
-        let output = format_summary(&summary);
+        let output = format_summary(&summary, &Style::plain());
         assert!(output.contains("Total commands:  42"));
         assert!(output.contains("Input tokens:    156.2K"));
         assert!(output.contains("Output tokens:   23.4K"));
@@ -490,7 +492,7 @@ mod tests {
             total_output: 0,
             total_saved: 0,
         };
-        let output = format_summary(&summary);
+        let output = format_summary(&summary, &Style::plain());
         assert!(output.contains("(0.0%)"));
     }
 
@@ -498,7 +500,7 @@ mod tests {
 
     #[test]
     fn test_format_breakdown_empty() {
-        assert_eq!(format_breakdown(&[]), "");
+        assert_eq!(format_breakdown(&[], &Style::plain()), "");
     }
 
     #[test]
@@ -510,7 +512,7 @@ mod tests {
             avg_pct: 82.4,
             avg_time_ms: 4200,
         }];
-        let output = format_breakdown(&stats);
+        let output = format_breakdown(&stats, &Style::plain());
         assert!(output.contains("flutter test"));
         assert!(output.contains("10"));
         assert!(output.contains("52.3K"));
@@ -536,7 +538,7 @@ mod tests {
                 avg_time_ms: 1500,
             },
         ];
-        let output = format_breakdown(&stats);
+        let output = format_breakdown(&stats, &Style::plain());
         let test_pos = output.find("flutter test").unwrap();
         let analyze_pos = output.find("flutter analyze").unwrap();
         // flutter test appears first (higher total_saved)
@@ -547,7 +549,7 @@ mod tests {
 
     #[test]
     fn test_format_history_empty() {
-        let output = format_history(&[]);
+        let output = format_history(&[], &Style::plain());
         assert!(output.contains("No commands recorded yet."));
     }
 
@@ -569,7 +571,7 @@ mod tests {
                 savings_pct: 91.2,
             },
         ];
-        let output = format_history(&entries);
+        let output = format_history(&entries, &Style::plain());
         assert!(output.contains("last 2"));
         assert!(output.contains("Date"));
         assert!(output.contains("Command"));
@@ -619,5 +621,41 @@ mod tests {
         assert_eq!(breakdown[0].total_saved, 2400);
         assert_eq!(breakdown[1].category, "flutter analyze");
         assert_eq!(breakdown[1].count, 1);
+    }
+
+    // -- colored output --
+
+    #[test]
+    fn test_format_summary_with_colors() {
+        let style = Style::colored();
+        let summary = GainSummary {
+            total_commands: 5,
+            total_input: 10_000,
+            total_output: 2_000,
+            total_saved: 8_000,
+        };
+        let output = format_summary(&summary, &style);
+        // Title should be bold
+        assert!(output.contains("\x1b[1m"));
+        // Saved line should be bold green
+        assert!(output.contains("\x1b[1;32m"));
+        // Content still present
+        assert!(output.contains("Total commands:  5"));
+    }
+
+    #[test]
+    fn test_format_breakdown_with_colors() {
+        let style = Style::colored();
+        let stats = vec![CommandStats {
+            category: "flutter test".into(),
+            count: 10,
+            total_saved: 52_300,
+            avg_pct: 82.4,
+            avg_time_ms: 4200,
+        }];
+        let output = format_breakdown(&stats, &style);
+        // Avg% ≥70% → green
+        assert!(output.contains("\x1b[32m"));
+        assert!(output.contains("flutter test"));
     }
 }

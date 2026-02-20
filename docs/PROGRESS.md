@@ -1,6 +1,6 @@
 # FTK — Progress
 
-## Current Phase: Phase 2 — Core Filters
+## Current Phase: Phase 3 — Analytics and Polish
 
 ### Step 1.1: Capture `flutter analyze` fixture files ✅
 
@@ -375,7 +375,34 @@ Polished the config module scaffolded in Phase 0:
 **Key files modified**:
 - `src/config.rs` (refactored: extracted functions, added `#[serde(default)]`, 10 tests)
 
+### Step 3.5: Colored terminal output for gain display ✅
+
+**Completed**: 2026-02-20
+
+Added ANSI color support to `ftk gain` output, making it scannable at a glance. Colors are conditional: they respect both `config.display.colors` and TTY detection (no colors when piped).
+
+**`Style` struct** (`output.rs`):
+- `Style::new(colors_config)` — enables colors only when config allows AND stdout is a TTY
+- `Style::plain()` — no-op (for tests, returns strings unchanged)
+- `Style::colored()` — always applies colors (`#[cfg(test)]` only)
+- Methods: `bold()`, `dim()`, `green()`, `bold_green()`, `pct_color()`
+- `pct_color()` thresholds: ≥70% green, ≥40% yellow, <40% red
+
+**What gets colored in `ftk gain`**:
+- Titles ("FTK Token Savings") → bold
+- Separators ("═══...") → dim
+- Tokens saved value + percentage → bold green
+- Column headers → bold
+- Avg% / Saved% columns → `pct_color` (green/yellow/red by threshold)
+
+**Design**: No external crate dependency — uses `std::io::IsTerminal` (stable since Rust 1.70) + manual ANSI escape codes (`\x1b[1m`, `\x1b[32m`, etc.). Format functions take `&Style` parameter; tests pass `Style::plain()` to avoid ANSI codes in assertions.
+
+8 new tests (7 in output.rs, 2 in gain.rs replacing 0). 262 total.
+
+**Key files modified**:
+- `src/output.rs` (added `Style` struct + ANSI constants + 7 tests)
+- `src/gain.rs` (threaded `&Style` through format functions, updated all test calls, +2 color tests)
+
 ### Next Steps
 
-- **3.5**: Colored terminal output for gain display
 - **3.6**: Token savings tracking verified across all filters
