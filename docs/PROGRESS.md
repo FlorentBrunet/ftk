@@ -482,6 +482,24 @@ Implemented `ftk discover`, which scans Claude Code session transcripts (JSONL f
 - `fixtures/discover_session_*.jsonl` (3 new JSONL fixtures)
 - `src/snapshots/*discover*` (2 snapshot files)
 
+### Step 4.2: `FTK.md` for Claude instructions ✅
+
+**Completed**: 2026-02-20
+
+Created `templates/FTK.md`, a concise instruction file for Claude Code (modeled after RTK.md). This file tells Claude Code what FTK does, which meta commands to use, how to verify installation, and that hook-based usage is transparent.
+
+**Structure** (mirrors RTK.md exactly):
+1. Header with one-liner value proposition
+2. Meta commands: `ftk gain`, `ftk discover`, `ftk proxy`
+3. Installation verification: `ftk --version`, `ftk gain`, `which ftk`
+4. Name collision warning (Forensic Toolkit — Omnia suggestion)
+5. Hook-based usage explanation with supported commands list
+
+No code changes — template only. Step 4.3 will wire it into `ftk init` via `include_str!()`.
+
+**Key files modified**:
+- `templates/FTK.md` (NEW: Claude Code instruction template)
+
 ### Next Steps
 
-- **4.2**: `FTK.md` for Claude instructions (minimal, like RTK's approach)
+- **4.3**: Enhance `ftk init` to create FTK.md reference
