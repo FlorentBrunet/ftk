@@ -158,4 +158,96 @@ mod tests {
         assert!(filter.is_some());
         assert_eq!(filter.unwrap().name(), "dart pub");
     }
+
+    /// Verify the token accounting contract across all 9 filters:
+    /// 1. input_tokens == stdout.len() + stderr.len()
+    /// 2. output_tokens == output.len()
+    /// 3. output_tokens <= input_tokens (compression never inflates)
+    #[test]
+    fn test_token_accounting_all_filters() {
+        let registry = FilterRegistry::new();
+
+        // (cmd_parts, fixture_stdout, exit_code)
+        let cases: Vec<(&[&str], &str, i32)> = vec![
+            (
+                &["flutter", "analyze"],
+                include_str!("../../fixtures/flutter_analyze_issues.txt"),
+                2,
+            ),
+            (
+                &["dart", "analyze"],
+                include_str!("../../fixtures/dart_analyze_issues.txt"),
+                2,
+            ),
+            (
+                &["flutter", "test"],
+                include_str!("../../fixtures/flutter_test_all_passed.txt"),
+                0,
+            ),
+            (
+                &["dart", "test"],
+                include_str!("../../fixtures/dart_test_all_passed.txt"),
+                0,
+            ),
+            (
+                &["flutter", "build", "apk"],
+                include_str!("../../fixtures/flutter_build_apk_success.txt"),
+                0,
+            ),
+            (
+                &["dart", "run", "build_runner", "build"],
+                include_str!("../../fixtures/build_runner_success.txt"),
+                0,
+            ),
+            (
+                &["flutter", "doctor"],
+                include_str!("../../fixtures/flutter_doctor_ok.txt"),
+                0,
+            ),
+            (
+                &["flutter", "pub", "get"],
+                include_str!("../../fixtures/flutter_pub_changes.txt"),
+                0,
+            ),
+            (
+                &["dart", "pub", "get"],
+                include_str!("../../fixtures/dart_pub_changes.txt"),
+                0,
+            ),
+        ];
+
+        for (cmd_parts, stdout, exit_code) in &cases {
+            let filter = registry
+                .find_filter(cmd_parts)
+                .unwrap_or_else(|| panic!("no filter for {:?}", cmd_parts));
+
+            let stderr = "";
+            let result = filter.compress(stdout, stderr, *exit_code);
+
+            assert_eq!(
+                result.input_tokens,
+                stdout.len() + stderr.len(),
+                "{}: input_tokens mismatch",
+                filter.name()
+            );
+            assert_eq!(
+                result.output_tokens,
+                result.output.len(),
+                "{}: output_tokens mismatch",
+                filter.name()
+            );
+            assert!(
+                result.output_tokens <= result.input_tokens,
+                "{}: output ({}) > input ({})",
+                filter.name(),
+                result.output_tokens,
+                result.input_tokens
+            );
+        }
+
+        // Also verify passthrough invariants
+        let pt = FilterResult::passthrough("hello", "world");
+        assert_eq!(pt.input_tokens, pt.output_tokens);
+        assert_eq!(pt.input_tokens, "helloworld".len());
+    }
 }

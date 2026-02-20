@@ -45,7 +45,7 @@ Implement the highest-impact filters.
 - [x] 3.3. `ftk gain` — full analytics display with per-command breakdown
 - [x] 3.4. `ftk config --create` — generate default config file
 - [x] 3.5. Colored terminal output for gain display
-- [ ] 3.6. Token savings tracking verified across all filters
+- [x] 3.6. Token savings tracking verified across all filters
 
 **Milestone**: Full feature set for MVP commands.
 

@@ -403,6 +403,42 @@ Added ANSI color support to `ftk gain` output, making it scannable at a glance. 
 - `src/output.rs` (added `Style` struct + ANSI constants + 7 tests)
 - `src/gain.rs` (threaded `&Style` through format functions, updated all test calls, +2 color tests)
 
+### Step 3.6: Token savings tracking verified across all filters ✅
+
+**Completed**: 2026-02-20
+
+Verification and cleanup step ensuring the token tracking pipeline works correctly end-to-end.
+
+**Part 1 — Dead code removal**:
+- Deleted `src/token.rs` (`count_tokens()` was never called — all filters compute `stdout.len() + stderr.len()` directly)
+- Removed `mod token;` from `main.rs`
+
+**Part 2 — Tracking module tests** (`tracking.rs`):
+- Refactored for testability: extracted `create_schema(conn)` and `record_to_conn(conn, ...)` so tests use `Connection::open_in_memory()` (no filesystem)
+- Public API `record()` unchanged — opens DB then delegates
+- 7 new tests: schema creation, row storage with all 8 columns, saved_tokens computation (saturating_sub), savings_pct computation, zero input (no div-by-zero), output > input edge case, multiple records
+
+**Part 3 — Cross-filter token accounting** (`filters/mod.rs`):
+- 1 test verifying the token counting contract across all 9 filters with representative fixtures:
+  - `input_tokens == stdout.len() + stderr.len()`
+  - `output_tokens == output.len()`
+  - `output_tokens <= input_tokens` (compression never inflates)
+- Also verifies `FilterResult::passthrough` invariants
+
+**Omnia note**: tracking::record() failures propagate via `?` and could crash the user's command. Acceptable for now; flagged for future resilience improvement.
+
+Tests: -2 (token.rs) +7 (tracking.rs) +1 (cross-filter) = net +6. **268 total**.
+
+**Key files modified**:
+- `src/token.rs` (DELETED)
+- `src/main.rs` (removed `mod token;`)
+- `src/tracking.rs` (refactored + 7 tests)
+- `src/filters/mod.rs` (added cross-filter token accounting test)
+
+## Phase 3 Complete ✅
+
+All 6 steps of Phase 3 are done. Full analytics (`ftk gain`), config management (`ftk config`), colored output, and verified token tracking across all filters.
+
 ### Next Steps
 
-- **3.6**: Token savings tracking verified across all filters
+- **4.1**: `ftk discover` — scan Claude Code transcripts for unoptimized flutter/dart commands
