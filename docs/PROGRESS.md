@@ -359,7 +359,23 @@ Omnia feedback integrated: char-based truncation, column headers in history, wei
 **Key files modified**:
 - `src/gain.rs` (full rewrite: analytics + formatting + 26 tests)
 
+### Step 3.4: `ftk config --create` — polish and test config module ✅
+
+**Completed**: 2026-02-20
+
+Polished the config module scaffolded in Phase 0:
+
+- **Commented TOML template**: `default_config_toml()` returns a template with `#` comments explaining each option
+- **Testability**: extracted `load_from_str(s)` for filesystem-free testing, made `config_path()` `pub(crate)`
+- **Partial config support**: added `#[serde(default)]` at struct level on `TrackingConfig` and `DisplayConfig` so missing individual fields use defaults (previously only missing entire sections were handled)
+- **Display polish**: `ftk config` now shows whether config file exists or uses defaults, consistent header style
+
+10 tests (all new): default values, full/partial/empty TOML parsing, unknown keys ignored, roundtrip, comments present, config path. 254 total.
+
+**Key files modified**:
+- `src/config.rs` (refactored: extracted functions, added `#[serde(default)]`, 10 tests)
+
 ### Next Steps
 
-- **3.4**: `ftk config --create` — generate default config file
 - **3.5**: Colored terminal output for gain display
+- **3.6**: Token savings tracking verified across all filters

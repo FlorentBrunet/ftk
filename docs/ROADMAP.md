@@ -43,7 +43,7 @@ Implement the highest-impact filters.
 - [x] 3.1. `FlutterDoctorFilter` — keep status icons + issues only
 - [x] 3.2. `FlutterPubFilter` — summary of changed dependencies
 - [x] 3.3. `ftk gain` — full analytics display with per-command breakdown
-- [ ] 3.4. `ftk config --create` — generate default config file
+- [x] 3.4. `ftk config --create` — generate default config file
 - [ ] 3.5. Colored terminal output for gain display
 - [ ] 3.6. Token savings tracking verified across all filters
 
