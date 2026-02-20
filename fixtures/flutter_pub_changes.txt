@@ -1,0 +1,9 @@
+Resolving dependencies...
++ async 2.10.0
++ boolean_selector 2.1.1
++ characters 1.2.1
++ cupertino_icons 1.0.5
+> http 1.2.0 (was 1.1.0)
+> json_annotation 4.8.1 (was 4.8.0)
+- obsolete_dep 0.3.2
+Changed 7 dependencies!

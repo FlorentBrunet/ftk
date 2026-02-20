@@ -52,6 +52,10 @@ REWRITTEN=""
 if echo "$MATCH_CMD" | grep -qE '^dart[[:space:]]+run[[:space:]]+build_runner([[:space:]]|$)'; then
   REWRITTEN="${ENV_PREFIX}ftk ${MATCH_CMD}"
 
+# --- build_runner via dart pub run ---
+elif echo "$MATCH_CMD" | grep -qE '^dart[[:space:]]+pub[[:space:]]+run[[:space:]]+build_runner([[:space:]]|$)'; then
+  REWRITTEN="${ENV_PREFIX}ftk ${MATCH_CMD}"
+
 # --- build_runner via flutter pub run ---
 elif echo "$MATCH_CMD" | grep -qE '^flutter[[:space:]]+pub[[:space:]]+run[[:space:]]+build_runner([[:space:]]|$)'; then
   REWRITTEN="${ENV_PREFIX}ftk ${MATCH_CMD}"
@@ -61,7 +65,7 @@ elif echo "$MATCH_CMD" | grep -qE '^flutter[[:space:]]+(build|test|analyze|docto
   REWRITTEN="${ENV_PREFIX}ftk ${MATCH_CMD}"
 
 # --- Dart commands ---
-elif echo "$MATCH_CMD" | grep -qE '^dart[[:space:]]+(analyze|test)([[:space:]]|$)'; then
+elif echo "$MATCH_CMD" | grep -qE '^dart[[:space:]]+(analyze|test|pub)([[:space:]]|$)'; then
   REWRITTEN="${ENV_PREFIX}ftk ${MATCH_CMD}"
 fi
 

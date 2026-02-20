@@ -1,0 +1,5 @@
+---
+source: src/filters/flutter_pub.rs
+expression: result.output
+---
+flutter pub: 7 changed (+4 >2 -1)

@@ -1,0 +1,5 @@
+---
+source: src/filters/dart_pub.rs
+expression: result.output
+---
+dart pub: 4 changed (+2 >1 -1)

@@ -1,0 +1,5 @@
+---
+source: src/filters/flutter_pub.rs
+expression: result.output
+---
+flutter pub: 3 changed (>3). 1 overridden. 3 outdated

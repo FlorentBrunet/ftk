@@ -1,0 +1,11 @@
+Resolving dependencies...
+> freezed 2.4.3 (was 2.4.2)
+> json_serializable 6.7.1 (was 6.7.0)
+> build_runner 2.4.7 (was 2.4.6)
+! collection 1.18.0 (overridden)
+  material_color_utilities 0.5.0 (0.8.0 available)
+  meta 1.9.1 (1.10.0 available)
+  web 0.1.4-beta (0.2.2-beta available)
+Changed 4 dependencies!
+3 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.

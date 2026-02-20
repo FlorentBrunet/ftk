@@ -289,7 +289,46 @@ Seventh filter, compressing `flutter doctor` output. Line-by-line section parser
 - `hooks/ftk-rewrite.sh` (added `--android-licenses` and `--machine` skip)
 - `src/filters/snapshots/*flutter_doctor*` (5 snapshot files)
 
+### Step 3.2: `FlutterPubFilter` + `DartPubFilter` — summary of changed dependencies ✅
+
+**Completed**: 2026-02-20
+
+Eighth and ninth filters, compressing `flutter pub` and `dart pub` output. Shared `pub_common.rs` module with line-by-line counter (simpler than state machine — no blocks to collect).
+
+**Compression strategy**:
+- Parse change symbol lines: `+` (added), `>` (upgraded), `<` (downgraded), `-` (removed), `!` (overridden)
+- Detect summary line: "Changed N" / "Got dependencies" / "No dependencies changed"
+- Detect availability warning: "N packages have newer versions"
+- Output format: `flutter pub: 7 changed (+4 >2 -1). 1 overridden. 3 outdated`
+- No changes: `flutter pub: ok` (with overridden/outdated suffixes if applicable)
+- Failure: `flutter pub: FAILED` + error lines (capped at 10)
+- Passthrough: no pub markers detected
+
+**Shared module** (`pub_common.rs`):
+- `compress_pub_output(stdout, stderr, exit_code, command_prefix)` — full pipeline
+- `parse_pub_result(input)` — counts change symbols, detects markers
+- `format_pub_summary(result, command_prefix, exit_code)` — one-line summary
+
+**Hook script update**: added `dart pub run build_runner` specific pattern (before general `dart pub`), added `pub` to dart general pattern (`dart (analyze|test|pub)`).
+
+7 fixture files: 5 flutter_pub (no_changes, changes, upgrade, conflict, empty) + 2 dart_pub (no_changes, changes).
+
+9 tests in pub_common, 15 tests in flutter_pub (11 unit + 4 snapshot), 8 tests in dart_pub (6 unit + 2 snapshot). 218 total.
+
+Omnia feedback integrated: `format_pub_summary` now shows overridden/outdated suffixes even when total changes is 0, `has_markers` set for change symbol lines, error line filtering uses `"+ "` (with space) for consistency.
+
+**Key files modified**:
+- `src/filters/pub_common.rs` (created: shared parsing module, 9 tests)
+- `src/filters/flutter_pub.rs` (full rewrite: thin wrapper + 15 tests)
+- `src/filters/dart_pub.rs` (created: thin wrapper + 8 tests)
+- `src/filters/mod.rs` (added `mod pub_common`, `mod dart_pub`, registered DartPubFilter)
+- `hooks/ftk-rewrite.sh` (added `dart pub run build_runner` + `pub` in dart pattern)
+- `fixtures/flutter_pub_*.txt` (5 files created)
+- `fixtures/dart_pub_*.txt` (2 files created)
+- `src/filters/snapshots/*flutter_pub*` (4 snapshot files)
+- `src/filters/snapshots/*dart_pub*` (2 snapshot files)
+
 ### Next Steps
 
-- **3.2**: `FlutterPubFilter` — summary of changed dependencies
 - **3.3**: `ftk gain` — full analytics display with per-command breakdown
+- **3.4**: `ftk config --create` — generate default config file

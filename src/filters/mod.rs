@@ -2,12 +2,14 @@ mod analyze_common;
 mod build_runner;
 pub mod common;
 mod dart_analyze;
+mod dart_pub;
 mod dart_test;
 mod flutter_analyze;
 mod flutter_build;
 mod flutter_doctor;
 mod flutter_pub;
 mod flutter_test;
+mod pub_common;
 mod test_common;
 
 /// Result of filtering a command's output.
@@ -70,6 +72,7 @@ impl FilterRegistry {
         registry.register(Box::new(build_runner::BuildRunnerFilter));
         registry.register(Box::new(flutter_doctor::FlutterDoctorFilter));
         registry.register(Box::new(flutter_pub::FlutterPubFilter));
+        registry.register(Box::new(dart_pub::DartPubFilter));
         registry
     }
 
@@ -146,5 +149,13 @@ mod tests {
         let filter = registry.find_filter(&["flutter", "pub", "get"]);
         assert!(filter.is_some());
         assert_eq!(filter.unwrap().name(), "flutter pub");
+    }
+
+    #[test]
+    fn test_registry_dart_pub_get() {
+        let registry = FilterRegistry::new();
+        let filter = registry.find_filter(&["dart", "pub", "get"]);
+        assert!(filter.is_some());
+        assert_eq!(filter.unwrap().name(), "dart pub");
     }
 }
