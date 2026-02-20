@@ -519,6 +519,30 @@ Enhanced `ftk init` to write `FTK.md` alongside the hook script and settings.jso
 - `src/discover.rs` (fixed sort stability: `.then_with(|| a.category.cmp(&b.category))`)
 - `src/snapshots/ftk__discover__tests__snapshot_mixed.snap` (updated for stable sort order)
 
+### Step 4.4: Integration tests for all meta commands ✅
+
+**Completed**: 2026-02-20
+
+Added 13 integration tests covering all meta commands (init, gain, discover, config) plus help and error cases. Uses `ftk_meta_cmd` helper with HOME isolation via `TempDir`.
+
+**Tests added**:
+- Help & errors (3): `--help` lists all commands, no args shows help, unknown command exits 1
+- Init (3): global creates files (hook + FTK.md + settings.json), global idempotent (no duplicate entries), local creates files in cwd (not HOME)
+- Gain (2): empty DB shows "No commands recorded yet." for both default and `--history` modes
+- Discover (2): no sessions found for both default and `--all` modes
+- Config (3): shows defaults with "not found", `--create` creates config.toml with valid TOML, create idempotent
+
+Omnia feedback integrated: local init test verifies global .claude is NOT created.
+
+13 new integration tests. **307 total** (287 unit + 20 integration).
+
+**Key files modified**:
+- `tests/integration/main.rs` (added `ftk_meta_cmd` helper + 13 tests)
+
+## Phase 4 Complete ✅
+
+All 4 steps of Phase 4 are done. Discovery command, FTK.md template, init enhancement, and full integration test coverage.
+
 ### Next Steps
 
-- **4.4**: Integration tests for all meta commands (init, gain, discover, config)
+- **Phase 5**: Release Engineering (GitHub Actions, Homebrew, crates.io, install script)

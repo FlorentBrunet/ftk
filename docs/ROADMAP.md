@@ -54,7 +54,7 @@ Implement the highest-impact filters.
 - [x] 4.1. `ftk discover` — scan Claude Code transcripts for unoptimized flutter/dart commands
 - [x] 4.2. `FTK.md` for Claude instructions (minimal, like RTK's approach)
 - [x] 4.3. Enhance `ftk init` to create FTK.md reference
-- [ ] 4.4. Integration tests for all meta commands (init, gain, discover, config)
+- [x] 4.4. Integration tests for all meta commands (init, gain, discover, config)
 
 **Milestone**: Feature parity with RTK's meta-command set.
 
