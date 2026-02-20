@@ -328,7 +328,38 @@ Omnia feedback integrated: `format_pub_summary` now shows overridden/outdated su
 - `src/filters/snapshots/*flutter_pub*` (4 snapshot files)
 - `src/filters/snapshots/*dart_pub*` (2 snapshot files)
 
+### Step 3.3: `ftk gain` — full analytics display with per-command breakdown ✅
+
+**Completed**: 2026-02-20
+
+Rewrote the `ftk gain` stub into a full analytics command with two modes:
+
+**Default mode** (summary + breakdown):
+- Header with totals: commands count, input/output/saved tokens, overall savings %
+- Per-command breakdown table sorted by total savings (highest-impact first)
+- Columns: Command, Count, Saved, Avg%, Avg time
+- Commands grouped by category (first 2 words; build_runner variants unified)
+
+**History mode** (`--history`):
+- Last 20 entries with timestamps, command name, input→output tokens, savings %
+- Column headers for readability
+
+**Architecture**: Pure formatting functions (`format_summary`, `format_breakdown`, `format_history`) returning `String` for testability. `run()` orchestrates: parse flags → load config → query DB → compute → format → print.
+
+**Key design decisions**:
+- Weighted average for Avg% (total_saved / total_input per category, not mean of per-row percentages)
+- Character-based truncation (not byte-based) to prevent panics on multi-byte chars
+- Config `history_days` (default 90) used as time window for both modes
+- Reuses `output::format_duration()` from output.rs
+
+26 tests (all new, replacing 0 from stub). 244 total.
+
+Omnia feedback integrated: char-based truncation, column headers in history, weighted avg%, positive savings percentage.
+
+**Key files modified**:
+- `src/gain.rs` (full rewrite: analytics + formatting + 26 tests)
+
 ### Next Steps
 
-- **3.3**: `ftk gain` — full analytics display with per-command breakdown
 - **3.4**: `ftk config --create` — generate default config file
+- **3.5**: Colored terminal output for gain display
