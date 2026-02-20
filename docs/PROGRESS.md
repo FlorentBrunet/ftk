@@ -500,6 +500,25 @@ No code changes — template only. Step 4.3 will wire it into `ftk init` via `in
 **Key files modified**:
 - `templates/FTK.md` (NEW: Claude Code instruction template)
 
+### Step 4.3: Enhance `ftk init` to create FTK.md reference ✅
+
+**Completed**: 2026-02-20
+
+Enhanced `ftk init` to write `FTK.md` alongside the hook script and settings.json patch.
+
+**Changes**:
+- Added `FTK_MD_TEMPLATE` constant via `include_str!("../templates/FTK.md")`
+- Added `install_ftk_md(base_dir) -> Result<bool>`: writes FTK.md, returns `true` on fresh install
+- Updated `run()` to call `install_ftk_md` and show tip on first install: "add @FTK.md to your CLAUDE.md"
+- Fixed sort stability bug in `discover.rs`: added secondary alphabetical sort to prevent HashMap-driven snapshot flakiness
+
+3 new tests: fresh install, update (idempotent), template content validation. **294 total**.
+
+**Key files modified**:
+- `src/init.rs` (added `install_ftk_md()`, updated `run()`, +3 tests)
+- `src/discover.rs` (fixed sort stability: `.then_with(|| a.category.cmp(&b.category))`)
+- `src/snapshots/ftk__discover__tests__snapshot_mixed.snap` (updated for stable sort order)
+
 ### Next Steps
 
-- **4.3**: Enhance `ftk init` to create FTK.md reference
+- **4.4**: Integration tests for all meta commands (init, gain, discover, config)

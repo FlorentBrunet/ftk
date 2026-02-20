@@ -414,8 +414,16 @@ fn aggregate_by_category(missed: &[MissedCommand]) -> (Vec<CategoryStats>, Vec<C
         }
     }
 
-    optimizable.sort_by(|a, b| b.count.cmp(&a.count));
-    no_filter.sort_by(|a, b| b.count.cmp(&a.count));
+    optimizable.sort_by(|a, b| {
+        b.count
+            .cmp(&a.count)
+            .then_with(|| a.category.cmp(&b.category))
+    });
+    no_filter.sort_by(|a, b| {
+        b.count
+            .cmp(&a.count)
+            .then_with(|| a.category.cmp(&b.category))
+    });
 
     (optimizable, no_filter)
 }

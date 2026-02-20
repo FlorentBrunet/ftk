@@ -7,6 +7,9 @@ use serde_json::{json, Value};
 /// Hook script content, embedded at compile time.
 const HOOK_SCRIPT: &str = include_str!("../hooks/ftk-rewrite.sh");
 
+/// FTK.md template content, embedded at compile time.
+const FTK_MD_TEMPLATE: &str = include_str!("../templates/FTK.md");
+
 /// Handle the `ftk init` subcommand.
 ///
 /// Installs the PreToolUse hook script and registers it in Claude Code settings.
@@ -30,6 +33,7 @@ pub fn run(args: &[String]) -> Result<()> {
     };
 
     let hook_path = install_hook(&base_dir)?;
+    let fresh_md = install_ftk_md(&base_dir)?;
     let modified = patch_settings(&base_dir, &hook_path)?;
 
     if modified {
@@ -45,6 +49,11 @@ pub fn run(args: &[String]) -> Result<()> {
     }
 
     println!("ftk: done! Flutter/Dart commands will now be compressed.");
+
+    if fresh_md {
+        println!("Tip: add @FTK.md to your CLAUDE.md to enable FTK instructions.");
+    }
+
     Ok(())
 }
 
@@ -77,6 +86,20 @@ fn install_hook(base_dir: &Path) -> Result<PathBuf> {
 
     // Return absolute path for settings.json
     hook_path.canonicalize().or_else(|_| Ok(hook_path.clone()))
+}
+
+/// Write `FTK.md` to `<base_dir>/FTK.md`.
+/// Returns `true` if this is a fresh install (file did not exist before).
+fn install_ftk_md(base_dir: &Path) -> Result<bool> {
+    let md_path = base_dir.join("FTK.md");
+    let fresh = !md_path.exists();
+    let verb = if fresh { "installed" } else { "updated" };
+
+    fs::write(&md_path, FTK_MD_TEMPLATE)
+        .with_context(|| format!("could not write {}", md_path.display()))?;
+
+    println!("ftk: {} FTK.md → {}", verb, md_path.display());
+    Ok(fresh)
 }
 
 /// Patch `<base_dir>/settings.json` to register the FTK hook.
@@ -318,6 +341,45 @@ mod tests {
         let result = patch_settings(base, &hook_path);
         assert!(result.is_err());
         assert!(result.unwrap_err().to_string().contains("invalid JSON"));
+    }
+
+    #[test]
+    fn test_install_ftk_md_fresh() {
+        let tmp = TempDir::new().unwrap();
+        let base = tmp.path();
+        fs::create_dir_all(base).unwrap();
+
+        let fresh = install_ftk_md(base).unwrap();
+
+        assert!(fresh);
+        let path = base.join("FTK.md");
+        assert!(path.exists());
+        let content = fs::read_to_string(&path).unwrap();
+        assert_eq!(content, FTK_MD_TEMPLATE);
+    }
+
+    #[test]
+    fn test_install_ftk_md_update() {
+        let tmp = TempDir::new().unwrap();
+        let base = tmp.path();
+
+        // First install
+        let fresh1 = install_ftk_md(base).unwrap();
+        assert!(fresh1);
+
+        // Second install — update
+        let fresh2 = install_ftk_md(base).unwrap();
+        assert!(!fresh2);
+
+        // Content still correct
+        let content = fs::read_to_string(base.join("FTK.md")).unwrap();
+        assert_eq!(content, FTK_MD_TEMPLATE);
+    }
+
+    #[test]
+    fn test_install_ftk_md_content_not_empty() {
+        assert!(!FTK_MD_TEMPLATE.is_empty());
+        assert!(FTK_MD_TEMPLATE.contains("FTK"));
     }
 
     #[test]
