@@ -1,6 +1,6 @@
 # FTK — Progress
 
-## Current Phase: Phase 4 — Discovery and Documentation
+## Current Phase: Phase 5 — Release Engineering
 
 ### Step 1.1: Capture `flutter analyze` fixture files ✅
 
@@ -543,6 +543,47 @@ Omnia feedback integrated: local init test verifies global .claude is NOT create
 
 All 4 steps of Phase 4 are done. Discovery command, FTK.md template, init enhancement, and full integration test coverage.
 
+## Phase 5: Release Engineering
+
+### Step 5.1: GitHub Actions release workflow ✅
+
+**Completed**: 2026-02-20
+
+Created a two-stage release pipeline following RTK's proven pattern:
+
+**File 1 — `release-please.yml`** (orchestrator):
+- Triggers on push to `main`, uses `googleapis/release-please-action@v4`
+- Automates version bumps in `Cargo.toml`, changelog generation, and GitHub Release creation
+- When a release is created, calls the reusable `release.yml` workflow with the tag
+
+**File 2 — `release.yml`** (build + release, reusable):
+- Triggered by `workflow_call` (from release-please) or `workflow_dispatch` (manual testing)
+- Build matrix with 5 targets:
+  - `x86_64-apple-darwin` on `macos-latest` (cross-compile from arm64)
+  - `aarch64-apple-darwin` on `macos-latest` (native)
+  - `x86_64-unknown-linux-gnu` on `ubuntu-22.04` (native)
+  - `aarch64-unknown-linux-gnu` on `ubuntu-22.04` (cross with `gcc-aarch64-linux-gnu`)
+  - `x86_64-pc-windows-msvc` on `windows-latest` (native)
+- Archives: `ftk-{target}.tar.gz` (Unix) / `.zip` (Windows)
+- Release job: flattens artifacts, generates SHA256 checksums, creates GitHub Release via `softprops/action-gh-release@v2`
+
+**Key decisions**:
+- `ubuntu-22.04` for glibc 2.35 compatibility (Ubuntu 22.04+, Debian 12+, RHEL 9+)
+- Checkout with `ref: ${{ inputs.tag }}` to guarantee build matches the tagged commit (Omnia feedback)
+- Cross-compilation env vars set unconditionally (Cargo ignores non-matching targets) — cleaner than conditional (Omnia feedback)
+- `fail-fast: false` so one target failure doesn't cancel others
+- `swatinem/rust-cache@v2` with per-target key for build caching
+- No strip step needed — `Cargo.toml` release profile already has `strip = true`
+
+No code changes — workflow files only. 307 tests still pass.
+
+**Key files modified**:
+- `.github/workflows/release-please.yml` (NEW: release-please orchestrator)
+- `.github/workflows/release.yml` (NEW: reusable build + release workflow)
+
 ### Next Steps
 
-- **Phase 5**: Release Engineering (GitHub Actions, Homebrew, crates.io, install script)
+- **Step 5.2**: Homebrew formula
+- **Step 5.3**: `cargo install ftk` (publish to crates.io)
+- **Step 5.4**: Install script (curl one-liner)
+- **Step 5.5**: Version bump to 0.1.0, tag and publish

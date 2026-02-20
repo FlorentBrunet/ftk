@@ -60,7 +60,7 @@ Implement the highest-impact filters.
 
 ## Phase 5: Release Engineering
 
-- [ ] 5.1. GitHub Actions release workflow (cross-compile for macOS/Linux/Windows)
+- [x] 5.1. GitHub Actions release workflow (cross-compile for macOS/Linux/Windows)
 - [ ] 5.2. Homebrew formula
 - [ ] 5.3. `cargo install ftk` (publish to crates.io)
 - [ ] 5.4. Install script (curl one-liner)
