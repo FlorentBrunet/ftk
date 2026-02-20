@@ -1,6 +1,6 @@
 # FTK — Progress
 
-## Current Phase: Phase 3 — Analytics and Polish
+## Current Phase: Phase 4 — Discovery and Documentation
 
 ### Step 1.1: Capture `flutter analyze` fixture files ✅
 
@@ -439,6 +439,49 @@ Tests: -2 (token.rs) +7 (tracking.rs) +1 (cross-filter) = net +6. **268 total**.
 
 All 6 steps of Phase 3 are done. Full analytics (`ftk gain`), config management (`ftk config`), colored output, and verified token tracking across all filters.
 
+## Phase 4: Discovery and Documentation
+
+### Step 4.1: `ftk discover` — scan Claude Code transcripts for unoptimized commands ✅
+
+**Completed**: 2026-02-20
+
+Implemented `ftk discover`, which scans Claude Code session transcripts (JSONL files in `~/.claude/projects/`) for flutter/dart commands that were not intercepted by FTK, estimating missed savings.
+
+**Architecture**:
+- Serde structs for minimal JSONL parsing: `TranscriptEntry`, `Message`, `ContentBlock` (tagged enum with `#[serde(other)]` for unknown block types), `ToolInput`
+- CLI flags: `--all` (scan all projects), `--since N` (days, default 30)
+- mtime optimization: skip files older than cutoff before opening
+- Stream-parse lines with `BufReader::lines()`, skip non-assistant entries and timestamps before cutoff
+
+**Command detection**:
+- `extract_flutter_dart_cmd()`: skip ftk-prefixed commands, strip env var prefixes, check first word is `flutter`/`dart`
+- `strip_env_prefix()`: handles multiple `KEY=value` prefixes
+- `command_before_pipe()`: extracts portion before `|` or `&&` for filter matching
+
+**Shared module extraction**:
+- Extracted `command_category()` from `gain.rs` into `src/categories.rs` (new file)
+- Both `gain.rs` and `discover.rs` import from `categories.rs`
+- 6 tests moved from gain.rs to categories.rs
+
+**Output format**:
+- "Optimizable" section (green counts): commands with available FTK filters
+- "No filter yet" section (dim counts): unfiltered flutter/dart commands
+- Empty states: "No Claude Code sessions found" / "FTK is catching everything!"
+- Colored via `Style` (respects config + TTY detection)
+
+**Also**: Added `6.10. Graceful degradation when tracking DB fails` to Phase 6 roadmap (Omnia feedback from step 3.6).
+
+23 new tests: 3 serde parsing, 8 command detection, 4 scan with fixtures, 4 formatting, 2 snapshots, 2 parse_since_days. 6 tests moved from gain.rs to categories.rs. **291 total**.
+
+**Key files modified**:
+- `src/discover.rs` (full rewrite: JSONL parsing, scanning, formatting + 23 tests)
+- `src/categories.rs` (NEW: shared `command_category()` + 6 tests)
+- `src/gain.rs` (replaced private `command_category()` with import, removed 6 tests)
+- `src/main.rs` (added `mod categories;`)
+- `src/cli.rs` (updated discover help line)
+- `fixtures/discover_session_*.jsonl` (3 new JSONL fixtures)
+- `src/snapshots/*discover*` (2 snapshot files)
+
 ### Next Steps
 
-- **4.1**: `ftk discover` — scan Claude Code transcripts for unoptimized flutter/dart commands
+- **4.2**: `FTK.md` for Claude instructions (minimal, like RTK's approach)

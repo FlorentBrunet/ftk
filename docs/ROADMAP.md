@@ -51,7 +51,7 @@ Implement the highest-impact filters.
 
 ## Phase 4: Discovery and Documentation
 
-- [ ] 4.1. `ftk discover` — scan Claude Code transcripts for unoptimized flutter/dart commands
+- [x] 4.1. `ftk discover` — scan Claude Code transcripts for unoptimized flutter/dart commands
 - [ ] 4.2. `FTK.md` for Claude instructions (minimal, like RTK's approach)
 - [ ] 4.3. Enhance `ftk init` to create FTK.md reference
 - [ ] 4.4. Integration tests for all meta commands (init, gain, discover, config)
@@ -79,3 +79,4 @@ Implement the highest-impact filters.
 - [ ] 6.7. Ultra-compact mode (`-u` flag)
 - [ ] 6.8. Per-project scope for tracking
 - [ ] 6.9. Unified savings view with RTK
+- [ ] 6.10. Graceful degradation when tracking DB fails (log warning instead of propagating error)

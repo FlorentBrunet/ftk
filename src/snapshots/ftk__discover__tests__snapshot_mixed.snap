@@ -1,0 +1,22 @@
+---
+source: src/discover.rs
+expression: output
+---
+FTK Discover
+═══════════════════════════════════════════════════════════
+
+Scanned: 1 session, 7 flutter/dart commands (last 30 days)
+
+Optimizable (FTK filter available):
+  flutter test             2 commands
+  flutter analyze          1 command
+  dart analyze             1 command
+  flutter build            1 command
+  dart pub                 1 command
+
+No filter yet:
+  flutter create           1 command
+
+Total: 6 commands could have been optimized by FTK.
+
+Tip: run `ftk init --global` to install the hook.

@@ -1,0 +1,4 @@
+{"type":"assistant","timestamp":"2026-02-15T10:00:00Z","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"ftk flutter test"}}]}}
+{"type":"assistant","timestamp":"2026-02-15T10:01:00Z","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"ftk flutter analyze"}}]}}
+{"type":"assistant","timestamp":"2026-02-15T10:02:00Z","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"ftk dart analyze"}}]}}
+{"type":"assistant","timestamp":"2026-02-15T10:03:00Z","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"git status"}}]}}

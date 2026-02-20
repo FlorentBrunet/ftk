@@ -1,0 +1,12 @@
+{"type":"assistant","timestamp":"2026-02-15T10:00:00Z","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"flutter test lib/foo_test.dart"}}]}}
+{"type":"assistant","timestamp":"2026-02-15T10:01:00Z","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"flutter analyze"}}]}}
+{"type":"assistant","timestamp":"2026-02-15T10:02:00Z","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"dart analyze"}}]}}
+{"type":"assistant","timestamp":"2026-02-15T10:03:00Z","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"ftk flutter test"}}]}}
+{"type":"assistant","timestamp":"2026-02-15T10:04:00Z","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"git status"}}]}}
+{"type":"assistant","timestamp":"2026-02-15T10:05:00Z","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"flutter create my_app"}}]}}
+{"type":"assistant","timestamp":"2026-02-15T10:06:00Z","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"flutter test 2>&1 | grep FAIL"}}]}}
+{"type":"assistant","timestamp":"2026-02-15T10:07:00Z","message":{"content":[{"type":"text","text":"Let me check the output."}]}}
+{"type":"user","timestamp":"2026-02-15T10:08:00Z","message":{"content":[{"type":"text","text":"Run the tests"}]}}
+{"type":"assistant","timestamp":"2026-02-15T10:09:00Z","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"dart pub get"}}]}}
+{"type":"assistant","timestamp":"2026-02-15T10:10:00Z","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"flutter build apk"}}]}}
+{"type":"assistant","timestamp":"2026-02-15T10:11:00Z","message":{"content":[{"type":"tool_use","name":"Read","input":{"file_path":"lib/main.dart"}}]}}

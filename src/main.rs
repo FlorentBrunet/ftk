@@ -1,5 +1,6 @@
 #![allow(dead_code)]
 
+mod categories;
 mod cli;
 mod config;
 mod discover;

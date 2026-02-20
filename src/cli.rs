@@ -8,7 +8,7 @@ USAGE:
     ftk <flutter|dart> [args...]   Run command with compressed output
     ftk init [--global]            Install Claude Code hook
     ftk gain [--history]           Show token savings analytics
-    ftk discover                   Find missed optimization opportunities
+    ftk discover [--all] [--since N]  Find missed optimization opportunities
     ftk proxy <cmd> [args...]      Run command without filtering
     ftk config [--create]          Show or create configuration
 
