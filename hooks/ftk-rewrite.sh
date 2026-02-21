@@ -78,8 +78,15 @@ elif echo "$MATCH_CMD" | grep -qE '^dart[[:space:]]+(analyze|test|pub)([[:space:
   REWRITTEN="${CD_PREFIX}${ENV_PREFIX}ftk ${MATCH_CMD}"
 fi
 
-# If no rewrite needed, exit silently
+# If no FTK match, chain to RTK hook (if installed).
+# Claude Code applies updatedInput from the first hook entry only,
+# so FTK must be the single entry and delegate non-Flutter commands to RTK.
 if [ -z "$REWRITTEN" ]; then
+  RTK_HOOK="${HOME}/.claude/hooks/rtk-rewrite.sh"
+  if [ -x "$RTK_HOOK" ]; then
+    echo "$INPUT" | "$RTK_HOOK"
+    exit $?
+  fi
   exit 0
 fi
 
