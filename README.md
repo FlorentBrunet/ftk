@@ -61,7 +61,9 @@ ftk config --create   # Create default config file
 
 ## Relationship with RTK
 
-FTK is **complementary** to [RTK](https://github.com/rtk-ai/rtk) (Rust Token Killer):
+FTK is **heavily inspired by [RTK](https://github.com/rtk-ai/rtk)** (Rust Token Killer) by the [rtk-ai](https://github.com/rtk-ai) team. RTK pioneered the concept of a token-optimized CLI proxy for LLM-assisted development, and FTK applies the same approach to the Flutter/Dart ecosystem. FTK is an independent project with no affiliation to the RTK authors — just a grateful user who wanted the same experience for Flutter/Dart.
+
+The two tools are **complementary** and designed to coexist:
 
 - **RTK** handles: git, gh, cargo, docker, kubectl, npm, pytest, and 30+ other tools
 - **FTK** handles: flutter, dart, and build_runner only
@@ -77,6 +79,10 @@ cargo clippy           # Lint
 cargo fmt              # Format
 cargo insta review     # Review snapshot test changes
 ```
+
+## Acknowledgments
+
+FTK would not exist without **[RTK](https://github.com/rtk-ai/rtk)**. The architecture, the hook-based approach, the filter pipeline, and the analytics system are all directly inspired by RTK's design. Huge thanks to the RTK team for open-sourcing their work and proving that token-optimized CLI proxies are a game-changer for LLM-assisted development.
 
 ## License
 
