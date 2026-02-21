@@ -33,13 +33,23 @@ case "$CMD" in
   *'doctor'*'--machine'*) exit 0 ;;
 esac
 
+# Strip leading "cd <path> &&" prefix for matching (monorepo pattern).
+# Claude Code uses "cd /project && flutter test" when the working dir differs.
+CD_PREFIX=""
+MATCH_CMD="$CMD"
+if echo "$MATCH_CMD" | grep -qE '^cd[[:space:]]'; then
+  CD_PREFIX=$(echo "$MATCH_CMD" | grep -oE '^cd[[:space:]]+[^&]+&&[[:space:]]*' || echo "")
+  if [ -n "$CD_PREFIX" ]; then
+    MATCH_CMD="${MATCH_CMD:${#CD_PREFIX}}"
+  fi
+fi
+
 # Strip leading env var assignments for matching
 ENV_PREFIX=""
-MATCH_CMD="$CMD"
-if echo "$CMD" | grep -qE '^[A-Za-z_][A-Za-z0-9_]*='; then
-  ENV_PREFIX=$(echo "$CMD" | grep -oE '^([A-Za-z_][A-Za-z0-9_]*=[^ ]* +)+' || echo "")
+if echo "$MATCH_CMD" | grep -qE '^[A-Za-z_][A-Za-z0-9_]*='; then
+  ENV_PREFIX=$(echo "$MATCH_CMD" | grep -oE '^([A-Za-z_][A-Za-z0-9_]*=[^ ]* +)+' || echo "")
   if [ -n "$ENV_PREFIX" ]; then
-    MATCH_CMD="${CMD:${#ENV_PREFIX}}"
+    MATCH_CMD="${MATCH_CMD:${#ENV_PREFIX}}"
   fi
 fi
 
@@ -49,23 +59,23 @@ REWRITTEN=""
 
 # --- build_runner via dart run ---
 if echo "$MATCH_CMD" | grep -qE '^dart[[:space:]]+run[[:space:]]+build_runner([[:space:]]|$)'; then
-  REWRITTEN="${ENV_PREFIX}ftk ${MATCH_CMD}"
+  REWRITTEN="${CD_PREFIX}${ENV_PREFIX}ftk ${MATCH_CMD}"
 
 # --- build_runner via dart pub run ---
 elif echo "$MATCH_CMD" | grep -qE '^dart[[:space:]]+pub[[:space:]]+run[[:space:]]+build_runner([[:space:]]|$)'; then
-  REWRITTEN="${ENV_PREFIX}ftk ${MATCH_CMD}"
+  REWRITTEN="${CD_PREFIX}${ENV_PREFIX}ftk ${MATCH_CMD}"
 
 # --- build_runner via flutter pub run ---
 elif echo "$MATCH_CMD" | grep -qE '^flutter[[:space:]]+pub[[:space:]]+run[[:space:]]+build_runner([[:space:]]|$)'; then
-  REWRITTEN="${ENV_PREFIX}ftk ${MATCH_CMD}"
+  REWRITTEN="${CD_PREFIX}${ENV_PREFIX}ftk ${MATCH_CMD}"
 
 # --- Flutter commands ---
 elif echo "$MATCH_CMD" | grep -qE '^flutter[[:space:]]+(build|test|analyze|doctor|pub)([[:space:]]|$)'; then
-  REWRITTEN="${ENV_PREFIX}ftk ${MATCH_CMD}"
+  REWRITTEN="${CD_PREFIX}${ENV_PREFIX}ftk ${MATCH_CMD}"
 
 # --- Dart commands ---
 elif echo "$MATCH_CMD" | grep -qE '^dart[[:space:]]+(analyze|test|pub)([[:space:]]|$)'; then
-  REWRITTEN="${ENV_PREFIX}ftk ${MATCH_CMD}"
+  REWRITTEN="${CD_PREFIX}${ENV_PREFIX}ftk ${MATCH_CMD}"
 fi
 
 # If no rewrite needed, exit silently
