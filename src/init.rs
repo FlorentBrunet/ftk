@@ -657,9 +657,10 @@ mod tests {
     }
 
     #[test]
-    fn test_install_ftk_md_content_not_empty() {
-        assert!(!FTK_MD_TEMPLATE.is_empty());
+    fn test_install_ftk_md_content_valid() {
+        // Compile-time include_str! guarantees non-empty; verify expected content
         assert!(FTK_MD_TEMPLATE.contains("FTK"));
+        assert!(FTK_MD_TEMPLATE.contains("ftk gain"));
     }
 
     // -- shim content --

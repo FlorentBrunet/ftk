@@ -40,12 +40,12 @@ fn setup_fake_flutter(stdout_content: &str, stderr_content: &str, exit_code: i32
 
 /// Build an `ftk` Command with isolated PATH and HOME.
 fn ftk_cmd(fake_flutter_dir: &TempDir, home_dir: &TempDir) -> Command {
-    let mut cmd = Command::cargo_bin("ftk").unwrap();
+    let mut cmd = assert_cmd::cargo_bin_cmd!("ftk");
 
     let original_path = std::env::var("PATH").unwrap_or_default();
     let new_path = format!("{}:{}", fake_flutter_dir.path().display(), original_path);
     cmd.env("PATH", new_path);
-    cmd.env("HOME", home_dir.path());
+    isolate_home(&mut cmd, home_dir.path());
 
     cmd
 }
@@ -134,8 +134,7 @@ fn test_stderr_included() {
 
 #[test]
 fn test_version_flag() {
-    Command::cargo_bin("ftk")
-        .unwrap()
+    assert_cmd::cargo_bin_cmd!("ftk")
         .arg("--version")
         .assert()
         .success()
@@ -146,11 +145,20 @@ fn test_version_flag() {
 // Meta command integration tests
 // ---------------------------------------------------------------------------
 
+/// Set HOME and XDG dirs to ensure full isolation on both macOS and Linux.
+/// On macOS, dirs::config_dir() follows HOME (~/Library/Application Support).
+/// On Linux, dirs::config_dir() follows XDG_CONFIG_HOME, ignoring HOME.
+fn isolate_home(cmd: &mut Command, home_dir: &Path) {
+    cmd.env("HOME", home_dir);
+    cmd.env("XDG_CONFIG_HOME", home_dir.join(".config"));
+    cmd.env("XDG_DATA_HOME", home_dir.join(".local/share"));
+}
+
 /// Build an `ftk` Command with an isolated HOME directory.
 /// For meta commands that don't need a fake flutter binary on PATH.
 fn ftk_meta_cmd(home_dir: &Path) -> Command {
-    let mut cmd = Command::cargo_bin("ftk").unwrap();
-    cmd.env("HOME", home_dir);
+    let mut cmd = assert_cmd::cargo_bin_cmd!("ftk");
+    isolate_home(&mut cmd, home_dir);
     cmd
 }
 
@@ -453,18 +461,24 @@ fn test_config_shows_defaults() {
 #[test]
 fn test_config_create() {
     let home = TempDir::new().unwrap();
-    ftk_meta_cmd(home.path())
+    let output = ftk_meta_cmd(home.path())
         .args(["config", "--create"])
-        .assert()
-        .success()
-        .stdout(predicate::str::contains("Created config:"));
+        .output()
+        .unwrap();
 
-    // Verify config file exists and has valid content
-    let config_path = home
-        .path()
-        .join("Library/Application Support/ftk/config.toml");
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("Created config:"), "should report creation");
+
+    // Extract config path from output ("Created config: /path/to/config.toml")
+    let path_str = stdout
+        .lines()
+        .find(|l| l.contains("Created config:"))
+        .unwrap()
+        .trim_start_matches("Created config: ")
+        .trim();
+    let config_path = Path::new(path_str);
     assert!(config_path.exists(), "config.toml should be created");
-    let content = fs::read_to_string(&config_path).unwrap();
+    let content = fs::read_to_string(config_path).unwrap();
     assert!(content.contains("[tracking]"));
     assert!(content.contains("[display]"));
 }
