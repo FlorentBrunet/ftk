@@ -1,8 +1,12 @@
 # FTK — Claude Code Hook Protocol Reference
 
+> **LEGACY**: FTK no longer uses Claude Code hooks. Since v0.1, FTK uses **PATH shims** (`~/.ftk/shims/`) for command interception, avoiding a [Claude Code bug](https://github.com/anthropics/claude-code/issues/15897) that prevents multiple hooks from coexisting. See [ARCHITECTURE.md](ARCHITECTURE.md) for the current design.
+>
+> This document is kept for historical reference only.
+
 ## Overview
 
-FTK uses the Claude Code **PreToolUse** hook to transparently rewrite flutter/dart commands. This document describes the JSON protocol between Claude Code and the hook script.
+FTK originally used the Claude Code **PreToolUse** hook to transparently rewrite flutter/dart commands. This document describes the JSON protocol between Claude Code and the hook script.
 
 ## Hook Registration
 

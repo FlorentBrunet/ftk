@@ -5,25 +5,24 @@
 ```
 Claude Code (AI assistant)
     │
-    ▼  PreToolUse:Bash hook fires
+    ▼  shell finds ~/.ftk/shims/flutter (first in PATH)
     │
-    ├─ rtk-rewrite.sh (handles git, cargo, docker, etc.)
-    │   └─ flutter/dart commands: exits 0 (no rewrite, passes through)
+    ├─ FTK_ENABLED=1? (set in settings.json env)
+    │   ├─ No  → passthrough to real flutter binary (terminal use)
+    │   └─ Yes → exec ftk flutter <args>
     │
-    └─ ftk-rewrite.sh (handles flutter, dart, build_runner ONLY)
-        └─ Rewrites: "flutter test" → "ftk flutter test"
-            │
-            ▼
-         ftk binary
-            │
-            ├─ 1. Parse command args
-            ├─ 2. Find matching filter in FilterRegistry
-            ├─ 3. Execute original command (spawn subprocess)
-            ├─ 4. Capture stdout + stderr + exit code
-            ├─ 5. Apply filter: compress output
-            ├─ 6. Record metrics in SQLite
-            ├─ 7. Print compressed output to stdout
-            └─ 8. Exit with original exit code
+    ▼
+ ftk binary
+    │
+    ├─ 1. Parse command args
+    ├─ 2. Find matching filter in FilterRegistry
+    ├─ 3. Execute original command (spawn subprocess with _FTK_ACTIVE=1)
+    │      └─ _FTK_ACTIVE=1 tells the shim to passthrough (no recursion)
+    ├─ 4. Capture stdout + stderr + exit code
+    ├─ 5. Apply filter: compress output
+    ├─ 6. Record metrics in SQLite
+    ├─ 7. Print compressed output to stdout
+    └─ 8. Exit with original exit code
 ```
 
 ## Module Overview
@@ -33,23 +32,27 @@ src/
 ├── main.rs              Entry point, argv dispatch
 ├── cli.rs               Help text and usage
 ├── runner.rs            Command execution (spawn + capture)
-├── token.rs             Token counting heuristic
 ├── tracking.rs          SQLite metrics storage
 ├── config.rs            TOML config loading
-├── init.rs              Hook installation logic
+├── init.rs              Shim installation + settings.json patching
 ├── gain.rs              Savings analytics display
 ├── discover.rs          Session history analysis
+├── categories.rs        Shared command categorization
 ├── output.rs            Terminal formatting utilities
 └── filters/
     ├── mod.rs           CommandFilter trait + FilterRegistry
     ├── common.rs        Shared utilities (strip_ansi, dedup, etc.)
+    ├── analyze_common.rs Shared analyze parsing logic
+    ├── test_common.rs   Shared test parsing logic
+    ├── pub_common.rs    Shared pub parsing logic
     ├── flutter_build.rs
     ├── flutter_test.rs
     ├── flutter_analyze.rs
-    ├── dart_analyze.rs
-    ├── dart_test.rs
     ├── flutter_doctor.rs
     ├── flutter_pub.rs
+    ├── dart_analyze.rs
+    ├── dart_test.rs
+    ├── dart_pub.rs
     └── build_runner.rs
 ```
 
@@ -101,8 +104,13 @@ Each filter applies a combination of these strategies:
   - Linux: `~/.config/ftk/`
   - Windows: `%APPDATA%/ftk/`
 
-## Hook Integration
+## Shim Integration
 
-The hook script (`hooks/ftk-rewrite.sh`) is installed to `~/.claude/hooks/` and registered in `~/.claude/settings.json` as a PreToolUse:Bash hook. It reads the command from JSON stdin, pattern-matches flutter/dart commands, and rewrites them to use the `ftk` prefix. Non-matching commands pass through unchanged.
+FTK uses **PATH shims** — shell scripts in `~/.ftk/shims/` placed before the real `flutter`/`dart` binaries in PATH. Two environment variables control activation:
 
-Both FTK and RTK hooks can coexist because they match non-overlapping command sets.
+| Variable | Set by | Purpose |
+|----------|--------|---------|
+| `FTK_ENABLED=1` | `settings.json` env section | Only activate shims in Claude Code sessions |
+| `_FTK_ACTIVE=1` | `runner.rs` (on child process) | Prevent infinite recursion |
+
+This approach replaces the earlier PreToolUse hook system, avoiding a [Claude Code bug](https://github.com/anthropics/claude-code/issues/15897) where multiple hooks with `updatedInput` silently overwrite each other. PATH shims also guarantee zero coupling with RTK, which uses its own independent hook.

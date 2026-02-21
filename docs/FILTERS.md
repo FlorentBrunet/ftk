@@ -90,16 +90,7 @@ fn snapshot_success() {
 }
 ```
 
-### 5. Update the hook script
-
-In `hooks/ftk-rewrite.sh`, add a pattern match for the new command:
-
-```bash
-elif echo "$MATCH_CMD" | grep -qE '^flutter[[:space:]]+mycommand([[:space:]]|$)'; then
-  REWRITTEN="${ENV_PREFIX}ftk ${MATCH_CMD}"
-```
-
-### 6. Run tests
+### 5. Run tests
 
 ```bash
 cargo test

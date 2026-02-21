@@ -4,23 +4,27 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result};
 use serde_json::{json, Value};
 
-/// Hook script content, embedded at compile time.
-const HOOK_SCRIPT: &str = include_str!("../hooks/ftk-rewrite.sh");
+/// Shim script for flutter, embedded at compile time.
+const FLUTTER_SHIM: &str = include_str!("../shims/flutter");
+
+/// Shim script for dart, embedded at compile time.
+const DART_SHIM: &str = include_str!("../shims/dart");
 
 /// FTK.md template content, embedded at compile time.
 const FTK_MD_TEMPLATE: &str = include_str!("../templates/FTK.md");
 
+/// Permission entries that FTK manages in settings.json.
+const FTK_PERMISSIONS: &[&str] = &["Bash(flutter *)", "Bash(dart *)"];
+
 /// Handle the `ftk init` subcommand.
 ///
-/// Installs the PreToolUse hook script and registers it in Claude Code settings.
+/// Installs PATH shims and registers permissions in Claude Code settings.
 pub fn run(args: &[String]) -> Result<()> {
     let global = args.iter().any(|a| a == "--global" || a == "-g");
     let uninstall = args.iter().any(|a| a == "--uninstall");
 
     if uninstall {
-        // TODO: remove hook script and settings.json entry
-        println!("ftk: uninstall not yet implemented");
-        return Ok(());
+        return run_uninstall(global);
     }
 
     let base_dir = if global {
@@ -32,9 +36,10 @@ pub fn run(args: &[String]) -> Result<()> {
             .join(".claude")
     };
 
-    let hook_path = install_hook(&base_dir)?;
+    // Install shims (always in ~/.ftk/shims/ — PATH mechanism is inherently global)
+    let shims_dir = install_shims()?;
     let fresh_md = install_ftk_md(&base_dir)?;
-    let modified = patch_settings(&base_dir, &hook_path)?;
+    let modified = patch_settings(&base_dir)?;
 
     if modified {
         println!(
@@ -49,48 +54,126 @@ pub fn run(args: &[String]) -> Result<()> {
     }
 
     println!("ftk: done! Flutter/Dart commands will now be compressed.");
+    println!();
+    println!("Add this to your shell profile (~/.zshrc, ~/.bashrc, etc.):");
+    println!();
+    println!("  export PATH=\"$HOME/.ftk/shims:$PATH\"");
+    println!();
+    println!("Then restart your shell or run: source ~/.zshrc");
+
+    // PATH verification
+    if let Ok(path) = std::env::var("PATH") {
+        if !path.split(':').any(|p| p.ends_with(".ftk/shims")) {
+            println!();
+            println!("Warning: ~/.ftk/shims is not yet in your PATH.");
+        }
+    }
 
     if fresh_md {
+        println!();
         println!("Tip: add @FTK.md to your CLAUDE.md to enable FTK instructions.");
     }
+
+    let _ = shims_dir; // used above for install_shims side effect
 
     Ok(())
 }
 
-/// Write the hook script to `<base_dir>/hooks/ftk-rewrite.sh` and make it executable.
-/// Returns the absolute path to the installed script.
-fn install_hook(base_dir: &Path) -> Result<PathBuf> {
-    let hooks_dir = base_dir.join("hooks");
-    fs::create_dir_all(&hooks_dir)
-        .with_context(|| format!("could not create {}", hooks_dir.display()))?;
-
-    let hook_path = hooks_dir.join("ftk-rewrite.sh");
-    let verb = if hook_path.exists() {
-        "updated"
+/// Remove FTK shims, permissions, env, and old hook entries.
+fn run_uninstall(global: bool) -> Result<()> {
+    let base_dir = if global {
+        let home = dirs::home_dir().context("could not determine home directory")?;
+        home.join(".claude")
     } else {
-        "installed"
+        std::env::current_dir()
+            .context("could not determine current directory")?
+            .join(".claude")
     };
 
-    fs::write(&hook_path, HOOK_SCRIPT)
-        .with_context(|| format!("could not write {}", hook_path.display()))?;
-
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let perms = fs::Permissions::from_mode(0o755);
-        fs::set_permissions(&hook_path, perms)
-            .with_context(|| format!("could not chmod {}", hook_path.display()))?;
+    // Remove shim scripts
+    let home = dirs::home_dir().context("could not determine home directory")?;
+    let shims_dir = home.join(".ftk").join("shims");
+    for name in &["flutter", "dart"] {
+        let shim_path = shims_dir.join(name);
+        if shim_path.exists() {
+            fs::remove_file(&shim_path)
+                .with_context(|| format!("could not remove {}", shim_path.display()))?;
+            println!("ftk: removed shim {}", shim_path.display());
+        }
     }
 
-    println!("ftk: {} hook → {}", verb, hook_path.display());
+    // Clean up settings.json
+    let settings_path = base_dir.join("settings.json");
+    if settings_path.exists() {
+        let content = fs::read_to_string(&settings_path)
+            .with_context(|| format!("could not read {}", settings_path.display()))?;
+        let mut settings: Value = serde_json::from_str(&content)
+            .with_context(|| format!("invalid JSON in {}", settings_path.display()))?;
 
-    // Return absolute path for settings.json
-    hook_path.canonicalize().or_else(|_| Ok(hook_path.clone()))
+        if let Some(obj) = settings.as_object_mut() {
+            remove_ftk_hooks(obj);
+            remove_ftk_permissions(obj);
+            remove_ftk_env(obj);
+        }
+
+        let mut formatted = serde_json::to_string_pretty(&settings)
+            .context("could not serialize settings.json")?;
+        formatted.push('\n');
+        // Atomic write
+        let tmp_path = settings_path.with_extension("json.tmp");
+        fs::write(&tmp_path, &formatted)
+            .with_context(|| format!("could not write {}", tmp_path.display()))?;
+        fs::rename(&tmp_path, &settings_path)
+            .with_context(|| format!("could not rename to {}", settings_path.display()))?;
+        println!(
+            "ftk: cleaned settings {}",
+            settings_path.display()
+        );
+    }
+
+    println!("ftk: uninstalled. Remove the PATH entry from your shell profile.");
+    Ok(())
+}
+
+/// Install shim scripts to `~/.ftk/shims/`.
+/// Returns the shims directory path.
+fn install_shims() -> Result<PathBuf> {
+    let home = dirs::home_dir().context("could not determine home directory")?;
+    let shims_dir = home.join(".ftk").join("shims");
+    fs::create_dir_all(&shims_dir)
+        .with_context(|| format!("could not create {}", shims_dir.display()))?;
+
+    let shims = [("flutter", FLUTTER_SHIM), ("dart", DART_SHIM)];
+
+    for (name, content) in &shims {
+        let shim_path = shims_dir.join(name);
+        let verb = if shim_path.exists() {
+            "updated"
+        } else {
+            "installed"
+        };
+        fs::write(&shim_path, content)
+            .with_context(|| format!("could not write {}", shim_path.display()))?;
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(&shim_path, fs::Permissions::from_mode(0o755))
+                .with_context(|| format!("could not chmod {}", shim_path.display()))?;
+        }
+
+        println!("ftk: {} shim → {}", verb, shim_path.display());
+    }
+
+    Ok(shims_dir)
 }
 
 /// Write `FTK.md` to `<base_dir>/FTK.md`.
 /// Returns `true` if this is a fresh install (file did not exist before).
 fn install_ftk_md(base_dir: &Path) -> Result<bool> {
+    fs::create_dir_all(base_dir)
+        .with_context(|| format!("could not create {}", base_dir.display()))?;
+
     let md_path = base_dir.join("FTK.md");
     let fresh = !md_path.exists();
     let verb = if fresh { "installed" } else { "updated" };
@@ -102,9 +185,16 @@ fn install_ftk_md(base_dir: &Path) -> Result<bool> {
     Ok(fresh)
 }
 
-/// Patch `<base_dir>/settings.json` to register the FTK hook.
-/// Returns `true` if settings.json was modified, `false` if FTK was already registered.
-fn patch_settings(base_dir: &Path, hook_path: &Path) -> Result<bool> {
+/// Patch `<base_dir>/settings.json`:
+/// - Remove old FTK hook entries (migration from hook-based to shim-based)
+/// - Add FTK_ENABLED=1 to env section
+/// - Add flutter/dart permissions to permissions.allow
+///
+/// Returns `true` if settings.json was modified.
+fn patch_settings(base_dir: &Path) -> Result<bool> {
+    fs::create_dir_all(base_dir)
+        .with_context(|| format!("could not create {}", base_dir.display()))?;
+
     let settings_path = base_dir.join("settings.json");
 
     let mut settings: Value = if settings_path.exists() {
@@ -116,43 +206,26 @@ fn patch_settings(base_dir: &Path, hook_path: &Path) -> Result<bool> {
         json!({})
     };
 
-    // Snapshot before mutation for change detection
     let original = settings.clone();
 
-    // Ensure hooks.PreToolUse exists as an array
-    let hooks = settings
+    let obj = settings
         .as_object_mut()
-        .context("settings.json root must be an object")?
-        .entry("hooks")
-        .or_insert_with(|| json!({}));
-    let pre_tool_use = hooks
-        .as_object_mut()
-        .context("hooks must be an object")?
-        .entry("PreToolUse")
-        .or_insert_with(|| json!([]));
-    let arr = pre_tool_use
-        .as_array_mut()
-        .context("PreToolUse must be an array")?;
+        .context("settings.json root must be an object")?;
 
-    // Remove any existing FTK entries (allows path updates on re-init)
-    arr.retain(|entry| !is_ftk_entry(entry));
+    // 1. Remove old FTK hook entries (migration)
+    remove_ftk_hooks(obj);
 
-    // Add FTK entry with current path
-    let hook_path_str = hook_path.to_string_lossy().to_string();
-    arr.push(json!({
-        "matcher": "Bash",
-        "hooks": [{
-            "type": "command",
-            "command": hook_path_str
-        }]
-    }));
+    // 2. Add FTK_ENABLED=1 to env section
+    add_ftk_env(obj);
 
-    // If result is identical to what was on disk, skip write
+    // 3. Add flutter/dart permissions
+    add_ftk_permissions(obj);
+
     if settings == original {
         return Ok(false);
     }
 
-    // Atomic write: write to temp file then rename
+    // Atomic write: temp file then rename
     let tmp_path = settings_path.with_extension("json.tmp");
     let mut formatted =
         serde_json::to_string_pretty(&settings).context("could not serialize settings.json")?;
@@ -163,6 +236,73 @@ fn patch_settings(base_dir: &Path, hook_path: &Path) -> Result<bool> {
         .with_context(|| format!("could not rename to {}", settings_path.display()))?;
 
     Ok(true)
+}
+
+/// Remove any FTK hook entries from PreToolUse. Clean up empty containers.
+fn remove_ftk_hooks(obj: &mut serde_json::Map<String, Value>) {
+    if let Some(hooks) = obj.get_mut("hooks").and_then(|h| h.as_object_mut()) {
+        if let Some(pre_tool_use) = hooks.get_mut("PreToolUse").and_then(|p| p.as_array_mut()) {
+            pre_tool_use.retain(|entry| !is_ftk_entry(entry));
+            if pre_tool_use.is_empty() {
+                hooks.remove("PreToolUse");
+            }
+        }
+        if hooks.is_empty() {
+            obj.remove("hooks");
+        }
+    }
+}
+
+/// Add FTK_ENABLED=1 to the env section.
+fn add_ftk_env(obj: &mut serde_json::Map<String, Value>) {
+    let env = obj
+        .entry("env")
+        .or_insert_with(|| json!({}))
+        .as_object_mut()
+        .expect("env must be an object");
+    env.entry("FTK_ENABLED")
+        .or_insert_with(|| json!("1"));
+}
+
+/// Add FTK permission entries to permissions.allow if not already present.
+fn add_ftk_permissions(obj: &mut serde_json::Map<String, Value>) {
+    let permissions = obj
+        .entry("permissions")
+        .or_insert_with(|| json!({}))
+        .as_object_mut()
+        .expect("permissions must be an object");
+    let allow = permissions
+        .entry("allow")
+        .or_insert_with(|| json!([]))
+        .as_array_mut()
+        .expect("permissions.allow must be an array");
+
+    for perm in FTK_PERMISSIONS {
+        let perm_val = Value::String(perm.to_string());
+        if !allow.contains(&perm_val) {
+            allow.push(perm_val);
+        }
+    }
+}
+
+/// Remove FTK permission entries from permissions.allow.
+fn remove_ftk_permissions(obj: &mut serde_json::Map<String, Value>) {
+    if let Some(permissions) = obj.get_mut("permissions").and_then(|p| p.as_object_mut()) {
+        if let Some(allow) = permissions.get_mut("allow").and_then(|a| a.as_array_mut()) {
+            allow.retain(|v| {
+                v.as_str()
+                    .map(|s| !FTK_PERMISSIONS.contains(&s))
+                    .unwrap_or(true)
+            });
+        }
+    }
+}
+
+/// Remove FTK_ENABLED from the env section.
+fn remove_ftk_env(obj: &mut serde_json::Map<String, Value>) {
+    if let Some(env) = obj.get_mut("env").and_then(|e| e.as_object_mut()) {
+        env.remove("FTK_ENABLED");
+    }
 }
 
 /// Check if a single PreToolUse entry is an FTK hook.
@@ -180,62 +320,77 @@ fn is_ftk_entry(entry: &Value) -> bool {
         .unwrap_or(false)
 }
 
-/// Check if FTK hook is already registered in settings.
-fn is_ftk_hook_registered(settings: &Value) -> bool {
-    settings
-        .get("hooks")
-        .and_then(|h| h.get("PreToolUse"))
-        .and_then(|p| p.as_array())
-        .map(|arr| arr.iter().any(is_ftk_entry))
-        .unwrap_or(false)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use tempfile::TempDir;
 
+    // -- install_shims --
+
     #[test]
-    fn test_install_hook() {
-        let tmp = TempDir::new().unwrap();
-        let base = tmp.path();
+    fn test_install_shims() {
+        let home = TempDir::new().unwrap();
+        // Override HOME so install_shims writes to temp dir
+        std::env::set_var("HOME", home.path());
 
-        let path = install_hook(base).unwrap();
+        let shims_dir = install_shims().unwrap();
 
-        assert!(path.exists());
-        let content = fs::read_to_string(&path).unwrap();
-        assert_eq!(content, HOOK_SCRIPT);
+        let flutter_shim = shims_dir.join("flutter");
+        let dart_shim = shims_dir.join("dart");
 
-        // Check executable permission
+        assert!(flutter_shim.exists(), "flutter shim should exist");
+        assert!(dart_shim.exists(), "dart shim should exist");
+
+        let flutter_content = fs::read_to_string(&flutter_shim).unwrap();
+        assert_eq!(flutter_content, FLUTTER_SHIM);
+
+        let dart_content = fs::read_to_string(&dart_shim).unwrap();
+        assert_eq!(dart_content, DART_SHIM);
+
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            let mode = fs::metadata(&path).unwrap().permissions().mode();
-            assert!(mode & 0o111 != 0, "hook should be executable");
+            let mode = fs::metadata(&flutter_shim).unwrap().permissions().mode();
+            assert!(mode & 0o111 != 0, "flutter shim should be executable");
+            let mode = fs::metadata(&dart_shim).unwrap().permissions().mode();
+            assert!(mode & 0o111 != 0, "dart shim should be executable");
         }
+
+        // Restore HOME
+        std::env::remove_var("HOME");
     }
+
+    // -- patch_settings --
 
     #[test]
     fn test_patch_settings_fresh() {
         let tmp = TempDir::new().unwrap();
         let base = tmp.path();
-        let hook_path = base.join("hooks/ftk-rewrite.sh");
 
-        let modified = patch_settings(base, &hook_path).unwrap();
+        let modified = patch_settings(base).unwrap();
 
         assert!(modified);
         let content = fs::read_to_string(base.join("settings.json")).unwrap();
         let settings: Value = serde_json::from_str(&content).unwrap();
-        assert!(is_ftk_hook_registered(&settings));
+
+        // Should have permissions
+        let allow = settings["permissions"]["allow"].as_array().unwrap();
+        assert!(allow.contains(&json!("Bash(flutter *)")));
+        assert!(allow.contains(&json!("Bash(dart *)")));
+
+        // Should have FTK_ENABLED env
+        assert_eq!(settings["env"]["FTK_ENABLED"], "1");
+
+        // Should NOT have hooks section
+        assert!(settings.get("hooks").is_none());
     }
 
     #[test]
-    fn test_patch_settings_with_rtk() {
+    fn test_patch_settings_with_rtk_hook() {
         let tmp = TempDir::new().unwrap();
         let base = tmp.path();
-        let hook_path = base.join("hooks/ftk-rewrite.sh");
 
-        // Pre-populate with RTK entry
+        // Pre-populate with RTK hook entry
         let existing = json!({
             "hooks": {
                 "PreToolUse": [{
@@ -250,104 +405,224 @@ mod tests {
         )
         .unwrap();
 
-        let modified = patch_settings(base, &hook_path).unwrap();
+        let modified = patch_settings(base).unwrap();
 
         assert!(modified);
         let content = fs::read_to_string(base.join("settings.json")).unwrap();
         let settings: Value = serde_json::from_str(&content).unwrap();
+
+        // RTK hook should still be present
         let arr = settings["hooks"]["PreToolUse"].as_array().unwrap();
-        assert_eq!(arr.len(), 2, "should have RTK + FTK entries");
-        // RTK still present
-        assert!(content.contains("rtk-rewrite"));
-        // FTK added
-        assert!(is_ftk_hook_registered(&settings));
+        assert_eq!(arr.len(), 1, "RTK entry should remain");
+        assert!(content.contains("rtk-rewrite"), "RTK hook should be untouched");
+
+        // FTK permissions and env should be added
+        let allow = settings["permissions"]["allow"].as_array().unwrap();
+        assert!(allow.contains(&json!("Bash(flutter *)")));
+        assert_eq!(settings["env"]["FTK_ENABLED"], "1");
+    }
+
+    #[test]
+    fn test_patch_settings_removes_old_ftk_hook() {
+        let tmp = TempDir::new().unwrap();
+        let base = tmp.path();
+
+        // Pre-populate with old FTK hook entry
+        let existing = json!({
+            "hooks": {
+                "PreToolUse": [{
+                    "matcher": "Bash",
+                    "hooks": [{ "type": "command", "command": "/path/to/ftk-rewrite.sh" }]
+                }]
+            }
+        });
+        fs::write(
+            base.join("settings.json"),
+            serde_json::to_string_pretty(&existing).unwrap(),
+        )
+        .unwrap();
+
+        let modified = patch_settings(base).unwrap();
+
+        assert!(modified);
+        let content = fs::read_to_string(base.join("settings.json")).unwrap();
+        let settings: Value = serde_json::from_str(&content).unwrap();
+
+        // Old hook should be removed, hooks section cleaned up
+        assert!(
+            settings.get("hooks").is_none(),
+            "hooks section should be removed when empty"
+        );
+        assert!(!content.contains("ftk-rewrite"), "old hook should be removed");
+
+        // Permissions and env should be added
+        let allow = settings["permissions"]["allow"].as_array().unwrap();
+        assert!(allow.contains(&json!("Bash(flutter *)")));
     }
 
     #[test]
     fn test_patch_settings_idempotent() {
         let tmp = TempDir::new().unwrap();
         let base = tmp.path();
-        let hook_path = base.join("hooks/ftk-rewrite.sh");
 
-        // First call
-        let modified1 = patch_settings(base, &hook_path).unwrap();
+        let modified1 = patch_settings(base).unwrap();
         assert!(modified1);
 
-        // Second call — should not modify
-        let modified2 = patch_settings(base, &hook_path).unwrap();
-        assert!(!modified2);
+        let modified2 = patch_settings(base).unwrap();
+        assert!(!modified2, "second call should not modify");
 
-        // Still only one entry
+        // Verify no duplicate permissions
         let content = fs::read_to_string(base.join("settings.json")).unwrap();
         let settings: Value = serde_json::from_str(&content).unwrap();
-        let arr = settings["hooks"]["PreToolUse"].as_array().unwrap();
-        assert_eq!(arr.len(), 1, "should not duplicate FTK entry");
+        let allow = settings["permissions"]["allow"].as_array().unwrap();
+        assert_eq!(allow.len(), 2, "should have exactly 2 permission entries");
     }
 
     #[test]
-    fn test_patch_settings_no_hooks_key() {
+    fn test_patch_settings_preserves_existing() {
         let tmp = TempDir::new().unwrap();
         let base = tmp.path();
-        let hook_path = base.join("hooks/ftk-rewrite.sh");
 
-        // Pre-populate with settings that have no hooks key
-        fs::write(base.join("settings.json"), r#"{ "env": { "FOO": "bar" } }"#).unwrap();
+        // Pre-populate with existing content
+        fs::write(
+            base.join("settings.json"),
+            r#"{ "env": { "FOO": "bar" }, "permissions": { "allow": ["Bash(npm *)"] } }"#,
+        )
+        .unwrap();
 
-        let modified = patch_settings(base, &hook_path).unwrap();
+        let modified = patch_settings(base).unwrap();
 
         assert!(modified);
         let content = fs::read_to_string(base.join("settings.json")).unwrap();
         let settings: Value = serde_json::from_str(&content).unwrap();
+
         // Original content preserved
         assert_eq!(settings["env"]["FOO"], "bar");
-        // FTK added
-        assert!(is_ftk_hook_registered(&settings));
-    }
 
-    #[test]
-    fn test_is_ftk_registered() {
-        let with_ftk = json!({
-            "hooks": {
-                "PreToolUse": [{
-                    "matcher": "Bash",
-                    "hooks": [{ "type": "command", "command": "/path/ftk-rewrite.sh" }]
-                }]
-            }
-        });
-        assert!(is_ftk_hook_registered(&with_ftk));
+        // Existing permission preserved
+        let allow = settings["permissions"]["allow"].as_array().unwrap();
+        assert!(allow.contains(&json!("Bash(npm *)")));
 
-        let without_ftk = json!({
-            "hooks": {
-                "PreToolUse": [{
-                    "matcher": "Bash",
-                    "hooks": [{ "type": "command", "command": "/path/rtk-rewrite.sh" }]
-                }]
-            }
-        });
-        assert!(!is_ftk_hook_registered(&without_ftk));
-
-        let empty = json!({});
-        assert!(!is_ftk_hook_registered(&empty));
+        // FTK additions
+        assert!(allow.contains(&json!("Bash(flutter *)")));
+        assert!(allow.contains(&json!("Bash(dart *)")));
+        assert_eq!(settings["env"]["FTK_ENABLED"], "1");
     }
 
     #[test]
     fn test_patch_settings_malformed() {
         let tmp = TempDir::new().unwrap();
         let base = tmp.path();
-        let hook_path = base.join("hooks/ftk-rewrite.sh");
 
         fs::write(base.join("settings.json"), "not valid json {{{").unwrap();
 
-        let result = patch_settings(base, &hook_path);
+        let result = patch_settings(base);
         assert!(result.is_err());
         assert!(result.unwrap_err().to_string().contains("invalid JSON"));
     }
+
+    // -- is_ftk_entry --
+
+    #[test]
+    fn test_is_ftk_entry_detection() {
+        let ftk_entry = json!({
+            "matcher": "Bash",
+            "hooks": [{ "type": "command", "command": "/path/ftk-rewrite.sh" }]
+        });
+        assert!(is_ftk_entry(&ftk_entry));
+
+        let rtk_entry = json!({
+            "matcher": "Bash",
+            "hooks": [{ "type": "command", "command": "/path/rtk-rewrite.sh" }]
+        });
+        assert!(!is_ftk_entry(&rtk_entry));
+
+        let empty = json!({});
+        assert!(!is_ftk_entry(&empty));
+    }
+
+    // -- uninstall helpers --
+
+    #[test]
+    fn test_remove_ftk_permissions() {
+        let mut obj = serde_json::Map::new();
+        obj.insert(
+            "permissions".to_string(),
+            json!({"allow": ["Bash(flutter *)", "Bash(dart *)", "Bash(npm *)"]}),
+        );
+
+        remove_ftk_permissions(&mut obj);
+
+        let allow = obj["permissions"]["allow"].as_array().unwrap();
+        assert_eq!(allow.len(), 1);
+        assert!(allow.contains(&json!("Bash(npm *)")));
+    }
+
+    #[test]
+    fn test_remove_ftk_env() {
+        let mut obj = serde_json::Map::new();
+        obj.insert(
+            "env".to_string(),
+            json!({"FTK_ENABLED": "1", "FOO": "bar"}),
+        );
+
+        remove_ftk_env(&mut obj);
+
+        let env = obj["env"].as_object().unwrap();
+        assert!(!env.contains_key("FTK_ENABLED"));
+        assert_eq!(env["FOO"], "bar");
+    }
+
+    #[test]
+    fn test_remove_ftk_hooks_cleans_empty() {
+        let mut obj = serde_json::Map::new();
+        obj.insert(
+            "hooks".to_string(),
+            json!({
+                "PreToolUse": [{
+                    "matcher": "Bash",
+                    "hooks": [{ "type": "command", "command": "/path/ftk-rewrite.sh" }]
+                }]
+            }),
+        );
+
+        remove_ftk_hooks(&mut obj);
+
+        // hooks section should be fully removed when empty
+        assert!(!obj.contains_key("hooks"));
+    }
+
+    #[test]
+    fn test_remove_ftk_hooks_preserves_rtk() {
+        let mut obj = serde_json::Map::new();
+        obj.insert(
+            "hooks".to_string(),
+            json!({
+                "PreToolUse": [
+                    {
+                        "matcher": "Bash",
+                        "hooks": [{ "type": "command", "command": "/path/ftk-rewrite.sh" }]
+                    },
+                    {
+                        "matcher": "Bash",
+                        "hooks": [{ "type": "command", "command": "/path/rtk-rewrite.sh" }]
+                    }
+                ]
+            }),
+        );
+
+        remove_ftk_hooks(&mut obj);
+
+        let arr = obj["hooks"]["PreToolUse"].as_array().unwrap();
+        assert_eq!(arr.len(), 1, "RTK entry should remain");
+    }
+
+    // -- install_ftk_md --
 
     #[test]
     fn test_install_ftk_md_fresh() {
         let tmp = TempDir::new().unwrap();
         let base = tmp.path();
-        fs::create_dir_all(base).unwrap();
 
         let fresh = install_ftk_md(base).unwrap();
 
@@ -363,15 +638,12 @@ mod tests {
         let tmp = TempDir::new().unwrap();
         let base = tmp.path();
 
-        // First install
         let fresh1 = install_ftk_md(base).unwrap();
         assert!(fresh1);
 
-        // Second install — update
         let fresh2 = install_ftk_md(base).unwrap();
         assert!(!fresh2);
 
-        // Content still correct
         let content = fs::read_to_string(base.join("FTK.md")).unwrap();
         assert_eq!(content, FTK_MD_TEMPLATE);
     }
@@ -382,11 +654,37 @@ mod tests {
         assert!(FTK_MD_TEMPLATE.contains("FTK"));
     }
 
+    // -- shim content --
+
     #[test]
-    fn test_uninstall_placeholder() {
-        // Just verify it doesn't error
-        let args = vec!["--uninstall".to_string()];
-        let result = run(&args);
-        assert!(result.is_ok());
+    fn test_shim_content_has_guards() {
+        assert!(
+            FLUTTER_SHIM.contains("_FTK_ACTIVE"),
+            "flutter shim should check _FTK_ACTIVE"
+        );
+        assert!(
+            FLUTTER_SHIM.contains("FTK_ENABLED"),
+            "flutter shim should check FTK_ENABLED"
+        );
+        assert!(
+            DART_SHIM.contains("_FTK_ACTIVE"),
+            "dart shim should check _FTK_ACTIVE"
+        );
+        assert!(
+            DART_SHIM.contains("FTK_ENABLED"),
+            "dart shim should check FTK_ENABLED"
+        );
+    }
+
+    #[test]
+    fn test_shim_content_execs_ftk() {
+        assert!(
+            FLUTTER_SHIM.contains("exec ftk flutter"),
+            "flutter shim should exec ftk flutter"
+        );
+        assert!(
+            DART_SHIM.contains("exec ftk dart"),
+            "dart shim should exec ftk dart"
+        );
     }
 }

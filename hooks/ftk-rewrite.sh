@@ -1,7 +1,11 @@
 #!/bin/bash
-# FTK auto-rewrite hook for Claude Code PreToolUse:Bash
-# Rewrites flutter/dart commands to their ftk equivalents.
-# Coexists with RTK hook (non-overlapping command sets).
+# LEGACY: This hook is no longer installed by default.
+# FTK now uses PATH shims (~/.ftk/shims/) instead.
+# Kept for reference and backward compatibility.
+# Run `ftk init --global` to migrate to PATH shims.
+#
+# Original purpose: Claude Code PreToolUse:Bash hook that rewrites
+# flutter/dart commands to their ftk equivalents.
 
 # Guards: skip if ftk not installed or jq missing
 if ! command -v ftk &>/dev/null || ! command -v jq &>/dev/null; then

@@ -615,8 +615,56 @@ No code changes — workflow + template + docs only. 307 tests still pass.
 - `.github/workflows/release.yml` (added `homebrew` job)
 - `README.md` (added Homebrew install section)
 
+### Step 5.3: Replace hook-based interception with PATH shims ✅
+
+**Completed**: 2026-02-21
+
+Major architectural change: replaced the Claude Code `PreToolUse` hook system with **PATH shims** — shell scripts in `~/.ftk/shims/` that intercept `flutter`/`dart` commands before the real binaries.
+
+**Motivation**:
+- Claude Code bug #15897: multiple PreToolUse entries with `updatedInput` break silently (last hook's result overwrites all others)
+- Previous workaround chained FTK's hook to RTK's script, creating unwanted coupling
+- PATH shims are completely independent of Claude Code's hook mechanism
+
+**Architecture**:
+- **Shim scripts** (`shims/flutter`, `shims/dart`): placed in `~/.ftk/shims/` (must be first in PATH)
+- **Two-variable guard system**:
+  - `FTK_ENABLED=1` (set in `settings.json` env): only activate in Claude Code sessions
+  - `_FTK_ACTIVE=1` (set by `runner.rs` on child process): prevent infinite recursion
+- **Auto-approval**: `permissions.allow: ["Bash(flutter *)", "Bash(dart *)"]` in settings.json (replaces hook's `permissionDecision`)
+
+**Activation flow**:
+```
+Claude Code: flutter test
+  → shell finds ~/.ftk/shims/flutter
+  → FTK_ENABLED=1 → exec ftk flutter test
+  → runner.rs spawns "flutter" with _FTK_ACTIVE=1
+  → shim sees _FTK_ACTIVE=1 → passthrough to real flutter
+  → FTK captures + compresses output
+```
+
+**Changes**:
+- `shims/flutter`, `shims/dart` (NEW): guard scripts embedded via `include_str!`
+- `src/runner.rs`: added `.env("_FTK_ACTIVE", "1")` to child process
+- `src/init.rs` (MAJOR REWRITE): `install_shims()`, `add_ftk_env()`, `add_ftk_permissions()`, `remove_ftk_hooks()` (migration), `run_uninstall()`
+- `tests/integration/main.rs`: updated init tests (shims, permissions, env, migration from hooks)
+- `src/cli.rs`, `templates/FTK.md`, `CLAUDE.md`, `docs/FILTERS.md`: documentation updates
+- `hooks/ftk-rewrite.sh`: added legacy notice (kept for reference)
+
+**RTK coexistence**: FTK uses PATH shims (no hooks), RTK keeps its own hook entry independently. Zero coupling.
+
+**Omnia review feedback integrated**: trailing slash in regex fixed (`/\.ftk/shims/?$`), preventing potential infinite recursion.
+
+316 tests pass (20 unit tests in init.rs rewritten, 5 integration tests updated/added).
+
+**Key files modified**:
+- `shims/flutter` (NEW), `shims/dart` (NEW)
+- `src/runner.rs`, `src/init.rs` (major rewrite)
+- `tests/integration/main.rs`
+- `src/cli.rs`, `templates/FTK.md`, `CLAUDE.md`, `docs/FILTERS.md`, `hooks/ftk-rewrite.sh`
+
 ### Next Steps
 
-- **Step 5.3**: `cargo install ftk` (publish to crates.io)
-- **Step 5.4**: Install script (curl one-liner)
-- **Step 5.5**: Version bump to 0.1.0, tag and publish
+- **Step 5.4**: `cargo install ftk` (publish to crates.io)
+- **Step 5.5**: Install script (curl one-liner)
+- **Step 5.6**: Version bump to 0.1.0, tag and publish

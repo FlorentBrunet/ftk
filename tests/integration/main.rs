@@ -193,34 +193,51 @@ fn test_unknown_command_exits_with_error() {
 // -- ftk init --
 
 #[test]
-fn test_init_global_creates_files() {
+fn test_init_global_creates_shims() {
     let home = TempDir::new().unwrap();
 
     ftk_meta_cmd(home.path())
         .args(["init", "--global"])
         .assert()
         .success()
-        .stdout(predicate::str::contains("installed hook"))
+        .stdout(predicate::str::contains("installed shim"))
         .stdout(predicate::str::contains("FTK.md"))
         .stdout(predicate::str::contains("done!"));
 
-    let claude_dir = home.path().join(".claude");
-    let hook = claude_dir.join("hooks").join("ftk-rewrite.sh");
-    assert!(hook.exists(), "hook script should exist");
+    // Shims created in ~/.ftk/shims/
+    let shims_dir = home.path().join(".ftk").join("shims");
+    let flutter_shim = shims_dir.join("flutter");
+    let dart_shim = shims_dir.join("dart");
+    assert!(flutter_shim.exists(), "flutter shim should exist");
+    assert!(dart_shim.exists(), "dart shim should exist");
 
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        let mode = fs::metadata(&hook).unwrap().permissions().mode();
-        assert!(mode & 0o111 != 0, "hook should be executable");
+        let mode = fs::metadata(&flutter_shim).unwrap().permissions().mode();
+        assert!(mode & 0o111 != 0, "flutter shim should be executable");
     }
 
+    // FTK.md created in ~/.claude/
+    let claude_dir = home.path().join(".claude");
     assert!(claude_dir.join("FTK.md").exists(), "FTK.md should exist");
 
-    let settings = fs::read_to_string(claude_dir.join("settings.json")).unwrap();
+    // settings.json has permissions and env, no hooks
+    let settings_str = fs::read_to_string(claude_dir.join("settings.json")).unwrap();
+    let settings: serde_json::Value = serde_json::from_str(&settings_str).unwrap();
+
+    // Permissions
+    let allow = settings["permissions"]["allow"].as_array().unwrap();
+    assert!(allow.iter().any(|v| v == "Bash(flutter *)"));
+    assert!(allow.iter().any(|v| v == "Bash(dart *)"));
+
+    // Env
+    assert_eq!(settings["env"]["FTK_ENABLED"], "1");
+
+    // No hooks section
     assert!(
-        settings.contains("ftk-rewrite"),
-        "settings.json should reference ftk-rewrite"
+        settings.get("hooks").is_none(),
+        "should not create hooks section"
     );
 }
 
@@ -241,12 +258,12 @@ fn test_init_global_idempotent() {
         .success()
         .stdout(predicate::str::contains("already registered"));
 
-    // Verify no duplicate entries
+    // Verify no duplicate permissions
     let settings_str =
         fs::read_to_string(home.path().join(".claude").join("settings.json")).unwrap();
     let settings: serde_json::Value = serde_json::from_str(&settings_str).unwrap();
-    let arr = settings["hooks"]["PreToolUse"].as_array().unwrap();
-    assert_eq!(arr.len(), 1, "should have exactly 1 FTK entry");
+    let allow = settings["permissions"]["allow"].as_array().unwrap();
+    assert_eq!(allow.len(), 2, "should have exactly 2 permission entries");
 }
 
 #[test]
@@ -259,24 +276,100 @@ fn test_init_local_creates_files() {
         .current_dir(work_dir.path())
         .assert()
         .success()
-        .stdout(predicate::str::contains("installed hook"))
+        .stdout(predicate::str::contains("installed shim"))
         .stdout(predicate::str::contains("done!"));
 
-    let hook = work_dir
-        .path()
-        .join(".claude")
-        .join("hooks")
-        .join("ftk-rewrite.sh");
+    // Shims are global (in HOME/.ftk/shims/)
+    let flutter_shim = home.path().join(".ftk").join("shims").join("flutter");
+    assert!(flutter_shim.exists(), "shims should be installed globally");
+
+    // FTK.md is local
+    let local_md = work_dir.path().join(".claude").join("FTK.md");
+    assert!(local_md.exists(), "FTK.md should be in local .claude/");
+
+    // Settings.json is local
+    let local_settings = work_dir.path().join(".claude").join("settings.json");
     assert!(
-        hook.exists(),
-        "local hook should exist in work_dir/.claude/"
+        local_settings.exists(),
+        "settings.json should be in local .claude/"
+    );
+}
+
+#[test]
+fn test_init_migrates_from_hooks() {
+    let home = TempDir::new().unwrap();
+    let claude_dir = home.path().join(".claude");
+    fs::create_dir_all(&claude_dir).unwrap();
+
+    // Pre-populate with old FTK hook entry
+    let existing = serde_json::json!({
+        "hooks": {
+            "PreToolUse": [{
+                "matcher": "Bash",
+                "hooks": [{ "type": "command", "command": "/path/to/ftk-rewrite.sh" }]
+            }]
+        }
+    });
+    fs::write(
+        claude_dir.join("settings.json"),
+        serde_json::to_string_pretty(&existing).unwrap(),
+    )
+    .unwrap();
+
+    ftk_meta_cmd(home.path())
+        .args(["init", "--global"])
+        .assert()
+        .success();
+
+    // Old hook should be removed
+    let settings_str = fs::read_to_string(claude_dir.join("settings.json")).unwrap();
+    assert!(
+        !settings_str.contains("ftk-rewrite"),
+        "old hook entry should be removed"
     );
 
-    // Verify global .claude was NOT created (local init should not touch HOME)
+    // Permissions should be added
+    let settings: serde_json::Value = serde_json::from_str(&settings_str).unwrap();
+    let allow = settings["permissions"]["allow"].as_array().unwrap();
+    assert!(allow.iter().any(|v| v == "Bash(flutter *)"));
+}
+
+#[test]
+fn test_init_preserves_rtk_hook() {
+    let home = TempDir::new().unwrap();
+    let claude_dir = home.path().join(".claude");
+    fs::create_dir_all(&claude_dir).unwrap();
+
+    // Pre-populate with RTK hook entry
+    let existing = serde_json::json!({
+        "hooks": {
+            "PreToolUse": [{
+                "matcher": "Bash",
+                "hooks": [{ "type": "command", "command": "/path/to/rtk-rewrite.sh" }]
+            }]
+        }
+    });
+    fs::write(
+        claude_dir.join("settings.json"),
+        serde_json::to_string_pretty(&existing).unwrap(),
+    )
+    .unwrap();
+
+    ftk_meta_cmd(home.path())
+        .args(["init", "--global"])
+        .assert()
+        .success();
+
+    // RTK hook should remain untouched
+    let settings_str = fs::read_to_string(claude_dir.join("settings.json")).unwrap();
     assert!(
-        !home.path().join(".claude").exists(),
-        "global .claude should not be created by local init"
+        settings_str.contains("rtk-rewrite"),
+        "RTK hook should be preserved"
     );
+
+    let settings: serde_json::Value = serde_json::from_str(&settings_str).unwrap();
+    let arr = settings["hooks"]["PreToolUse"].as_array().unwrap();
+    assert_eq!(arr.len(), 1, "only RTK entry should remain");
 }
 
 // -- ftk gain --

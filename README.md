@@ -6,17 +6,24 @@ FTK intercepts flutter/dart CLI commands, executes them, and returns compressed 
 
 ## How It Works
 
-FTK integrates with Claude Code via a [PreToolUse hook](https://code.claude.com/docs/en/hooks). When Claude runs `flutter test`, the hook transparently rewrites it to `ftk flutter test`. FTK executes the real command, compresses the output, and returns the result. Claude never sees the rewrite — it just gets better, shorter output.
+FTK uses **PATH shims** — lightweight shell scripts placed before the real `flutter`/`dart` binaries in your PATH. When Claude Code runs `flutter test`, the shim transparently redirects to `ftk flutter test`. FTK executes the real command, compresses the output, and returns the result. Claude never sees the redirect — it just gets better, shorter output.
 
 ```
-Claude: "flutter test"  →  hook rewrites  →  "ftk flutter test"
-                                                     │
-                                              runs flutter test
-                                              captures output
-                                              compresses 60-90%
-                                                     │
-Claude sees: "flutter test: OK (42 passed, 0 failed, 3.2s)"
+Claude: "flutter test"
+  → shell finds ~/.ftk/shims/flutter (first in PATH)
+  → shim detects FTK_ENABLED=1 → exec ftk flutter test
+  → FTK runs the real flutter, compresses output 60-90%
+  → Claude sees: "flutter test: OK (42 passed, 0 failed, 3.2s)"
 ```
+
+Two environment variables control the shims:
+
+| Variable | Set by | Purpose |
+|----------|--------|---------|
+| `FTK_ENABLED=1` | Claude Code session (`settings.json` env) | Only activate shims inside Claude Code |
+| `_FTK_ACTIVE=1` | FTK internally (on child process) | Prevent infinite recursion |
+
+In a regular terminal (no `FTK_ENABLED`), the shims pass through to the real binaries with zero overhead.
 
 ## Supported Commands
 
@@ -49,11 +56,22 @@ cargo install --path .
 ### Setup
 
 ```bash
-# Install the Claude Code hook globally
+# Install PATH shims and configure Claude Code
 ftk init --global
 ```
 
-This installs `~/.claude/hooks/ftk-rewrite.sh` and registers it in `~/.claude/settings.json`.
+This:
+1. Installs shim scripts to `~/.ftk/shims/`
+2. Adds `FTK_ENABLED=1` to `~/.claude/settings.json` (env section)
+3. Adds auto-approval rules for `flutter`/`dart` commands (permissions section)
+
+Then add the shims directory to your PATH (in `~/.zshrc` or `~/.bashrc`):
+
+```bash
+export PATH="$HOME/.ftk/shims:$PATH"
+```
+
+Restart your shell and Claude Code for changes to take effect.
 
 ## Meta Commands
 
@@ -75,7 +93,11 @@ The two tools are **complementary** and designed to coexist:
 - **RTK** handles: git, gh, cargo, docker, kubectl, npm, pytest, and 30+ other tools
 - **FTK** handles: flutter, dart, and build_runner only
 
-Both hooks coexist without conflict. If you use RTK, FTK adds Flutter/Dart coverage that RTK doesn't have. If you don't use RTK, FTK works standalone for Flutter/Dart commands.
+### Why PATH shims instead of hooks?
+
+RTK uses Claude Code's [PreToolUse hook](https://docs.anthropic.com/en/docs/claude-code/hooks) system to intercept commands. FTK initially did the same, but a [Claude Code bug](https://github.com/anthropics/claude-code/issues/15897) prevents multiple PreToolUse hooks with `updatedInput` from coexisting — the last hook silently overwrites all others' results, even when it returns nothing.
+
+Rather than creating fragile workarounds (hook chaining, shared scripts), FTK switched to **PATH shims**: a simpler, battle-tested pattern used by tools like rbenv and pyenv. This guarantees that FTK and RTK work independently with **zero coupling** — each tool uses its own interception mechanism, and neither needs to know the other exists.
 
 ## Development
 
@@ -89,7 +111,7 @@ cargo insta review     # Review snapshot test changes
 
 ## Acknowledgments
 
-FTK would not exist without **[RTK](https://github.com/rtk-ai/rtk)**. The architecture, the hook-based approach, the filter pipeline, and the analytics system are all directly inspired by RTK's design. Huge thanks to the RTK team for open-sourcing their work and proving that token-optimized CLI proxies are a game-changer for LLM-assisted development.
+FTK would not exist without **[RTK](https://github.com/rtk-ai/rtk)**. The architecture, the filter pipeline, and the analytics system are all directly inspired by RTK's design. Huge thanks to the RTK team for open-sourcing their work and proving that token-optimized CLI proxies are a game-changer for LLM-assisted development.
 
 ## License
 

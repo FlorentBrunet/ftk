@@ -1,0 +1,18 @@
+#!/bin/sh
+# FTK PATH shim for flutter
+# Installed by: ftk init --global
+#
+# Intercepts flutter commands for LLM token compression via FTK.
+# Two guards control when the shim is active:
+#   _FTK_ACTIVE=1  — recursion guard (set by FTK's runner to avoid infinite loop)
+#   FTK_ENABLED=1  — session guard (set in Claude Code settings.json env section)
+#
+# When neither guard triggers interception, passes through to the real flutter binary.
+
+if [ "${_FTK_ACTIVE:-}" = "1" ] || [ "${FTK_ENABLED:-}" != "1" ]; then
+  # Remove FTK shims from PATH to find the real binary
+  PATH=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/\.ftk/shims' | paste -sd ':' -)
+  exec flutter "$@"
+fi
+
+exec ftk flutter "$@"

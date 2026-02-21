@@ -25,24 +25,25 @@ cargo clippy             # Lint (must pass with no warnings)
 cargo fmt --check        # Check formatting
 cargo fmt                # Auto-format
 cargo insta review       # Review snapshot test changes
-bash -n hooks/ftk-rewrite.sh  # Validate hook script syntax
+bash -n shims/flutter         # Validate shim script syntax
 ```
 
 ## Architecture
 
-- **Hook system**: `hooks/ftk-rewrite.sh` is a Claude Code PreToolUse hook that rewrites `flutter/dart` commands to `ftk flutter/dart`. Registered in `~/.claude/settings.json`.
+- **Shim system**: `shims/flutter` and `shims/dart` are PATH shims installed to `~/.ftk/shims/`. They intercept `flutter`/`dart` commands and route them through FTK for output compression. Controlled by `FTK_ENABLED` env var (set in Claude Code `settings.json`). Recursion prevented by `_FTK_ACTIVE` env var (set by `runner.rs`).
 - **Filter pipeline**: `src/filters/mod.rs` defines the `CommandFilter` trait. Each filter matches a command pattern and compresses its output. `FilterRegistry` holds all filters; first match wins.
 - **Execution flow**: `main.rs` dispatches by first arg (`flutter`/`dart` → `run_filtered`, meta commands → dedicated modules). `runner.rs` spawns the real command and captures output. The matching filter compresses it. `tracking.rs` records metrics in SQLite.
-- **Passthrough fallback**: The hook rewrites *all* `flutter`/`dart` commands to `ftk flutter`/`ftk dart`. If no filter matches the subcommand (e.g. `flutter create`), `run_filtered` returns the raw output unchanged via `FilterResult::passthrough`. This ensures unsupported subcommands work transparently.
+- **Passthrough fallback**: The shims route *all* `flutter`/`dart` commands through FTK. If no filter matches the subcommand (e.g. `flutter create`), `run_filtered` returns the raw output unchanged via `FilterResult::passthrough`. This ensures unsupported subcommands work transparently.
 - **Adding a filter**: see `docs/FILTERS.md` for the step-by-step guide.
 
 ## Key Files
 
 - `src/filters/mod.rs` — `CommandFilter` trait, `FilterResult`, `FilterRegistry`
 - `src/filters/common.rs` — shared utilities (strip_ansi, dedup, etc.)
-- `src/runner.rs` — command execution engine
+- `src/runner.rs` — command execution engine (sets `_FTK_ACTIVE=1` on child processes)
 - `src/tracking.rs` — SQLite metrics storage
-- `hooks/ftk-rewrite.sh` — Claude Code hook script
+- `shims/flutter`, `shims/dart` — PATH shims for command interception
+- `hooks/ftk-rewrite.sh` — legacy Claude Code hook (kept for reference)
 
 ## Conventions
 

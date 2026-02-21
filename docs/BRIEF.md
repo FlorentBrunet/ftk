@@ -16,7 +16,7 @@ When an AI assistant (Claude Code, Cursor, etc.) runs these commands, the raw ou
 
 ## Solution
 
-FTK intercepts Flutter/Dart CLI commands via a Claude Code PreToolUse hook, executes them, and returns compressed output. The compression is transparent — the AI assistant sees only relevant information (errors, summaries, actionable items) while noise is stripped.
+FTK intercepts Flutter/Dart CLI commands via PATH shims (`~/.ftk/shims/`), executes them, and returns compressed output. The compression is transparent — the AI assistant sees only relevant information (errors, summaries, actionable items) while noise is stripped.
 
 ## Target Users
 
@@ -29,8 +29,8 @@ FTK intercepts Flutter/Dart CLI commands via a Claude Code PreToolUse hook, exec
 FTK is **complementary** to RTK (Rust Token Killer):
 - RTK handles: git, gh, cargo, docker, kubectl, npm, pnpm, pytest, and 30+ other tools
 - FTK handles: flutter, dart, and build_runner **only**
-- Both hooks coexist in `~/.claude/settings.json` without conflict
-- Both use the same PreToolUse hook mechanism
+- Both tools coexist without conflict — FTK uses PATH shims, RTK uses its own hook
+- Zero coupling between the two tools
 
 ## Scope — MVP (v0.1)
 
@@ -48,7 +48,7 @@ Commands covered in the first release:
 | `build_runner` (via dart run) | 80-90% |
 
 Meta commands:
-- `ftk init` — install hook and register in Claude Code settings
+- `ftk init` — install PATH shims and configure Claude Code settings
 - `ftk gain` — display token savings analytics
 - `ftk discover` — find missed optimization opportunities in session history
 - `ftk proxy` — run a command without filtering
@@ -59,4 +59,4 @@ Meta commands:
 - Platform-specific build tools (Gradle, Xcode, CocoaPods, ADB) — deferred to v0.2+
 - `flutter run` live streaming with filtering — complex, deferred
 - Cloud analytics — not planned
-- IDE plugin — not planned (hook-based approach is IDE-agnostic)
+- IDE plugin — not planned (PATH shim approach is IDE-agnostic)

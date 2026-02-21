@@ -62,9 +62,10 @@ Implement the highest-impact filters.
 
 - [x] 5.1. GitHub Actions release workflow (cross-compile for macOS/Linux/Windows)
 - [x] 5.2. Homebrew formula
-- [ ] 5.3. `cargo install ftk` (publish to crates.io)
-- [ ] 5.4. Install script (curl one-liner)
-- [ ] 5.5. Version bump to 0.1.0, tag and publish
+- [x] 5.3. Replace hook-based interception with PATH shims (independent from RTK)
+- [ ] 5.4. `cargo install ftk` (publish to crates.io)
+- [ ] 5.5. Install script (curl one-liner)
+- [ ] 5.6. Version bump to 0.1.0, tag and publish
 
 **Milestone**: v0.1.0 publicly released.
 

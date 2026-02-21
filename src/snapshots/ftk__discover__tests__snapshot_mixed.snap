@@ -19,4 +19,4 @@ No filter yet:
 
 Total: 6 commands could have been optimized by FTK.
 
-Tip: run `ftk init --global` to install the hook.
+Tip: run `ftk init --global` to install PATH shims.

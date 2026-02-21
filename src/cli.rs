@@ -6,7 +6,7 @@ CLI proxy that reduces LLM token consumption for Flutter/Dart commands.
 
 USAGE:
     ftk <flutter|dart> [args...]   Run command with compressed output
-    ftk init [--global]            Install Claude Code hook
+    ftk init [--global]            Install PATH shims for Flutter/Dart
     ftk gain [--history]           Show token savings analytics
     ftk discover [--all] [--since N]  Find missed optimization opportunities
     ftk proxy <cmd> [args...]      Run command without filtering

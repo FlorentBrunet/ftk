@@ -14,6 +14,7 @@ pub fn execute(args: &[String]) -> Result<CommandOutput> {
 
     let output = Command::new(&args[0])
         .args(&args[1..])
+        .env("_FTK_ACTIVE", "1")
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .output()

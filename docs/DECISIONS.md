@@ -32,7 +32,7 @@
 **Rationale**:
 - No need to reimplement RTK's 30+ command filters
 - Clean separation of concerns — each tool is expert in its domain
-- Both hooks coexist without conflict (non-overlapping command patterns)
+- Both tools coexist without conflict (non-overlapping command patterns)
 - Simpler codebase, faster to ship
 
 ---
@@ -69,18 +69,20 @@
 
 ---
 
-## ADR-005: Hook coexistence with RTK
+## ADR-005: PATH shims for command interception (replaces hooks)
 
-**Status**: Accepted
+**Status**: Accepted (revised)
 
-**Context**: Both FTK and RTK use Claude Code PreToolUse:Bash hooks. Multiple hooks can be registered.
+**Context**: FTK initially used Claude Code PreToolUse hooks (like RTK). However, a [Claude Code bug](https://github.com/anthropics/claude-code/issues/15897) prevents multiple PreToolUse entries with `updatedInput` from coexisting — the last hook silently overwrites all others' results. This made FTK and RTK mutually incompatible via hooks.
 
-**Decision**: Separate hook scripts (`ftk-rewrite.sh` alongside `rtk-rewrite.sh`), registered as independent entries in the PreToolUse array.
+**Decision**: FTK uses PATH shims (`~/.ftk/shims/flutter`, `~/.ftk/shims/dart`) placed before the real binaries in PATH. RTK continues using its own hook independently.
 
 **Rationale**:
-- Command patterns are mutually exclusive (RTK doesn't handle flutter/dart, FTK doesn't handle git/cargo)
-- Claude Code runs all matching hooks — having two is fine as long as they don't both try to rewrite the same command
-- Independent installation/uninstallation — removing FTK doesn't affect RTK
+- Sidesteps the Claude Code multi-hook bug entirely
+- Zero coupling with RTK — each tool uses its own interception mechanism
+- Battle-tested pattern (rbenv, pyenv, nvm all use PATH shims)
+- Works with any tool that runs shell commands, not just Claude Code
+- Two-variable guard system (`FTK_ENABLED` for session gating, `_FTK_ACTIVE` for recursion prevention) is simple and robust
 
 ---
 

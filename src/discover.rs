@@ -383,7 +383,7 @@ fn format_output(result: &ScanResult, since_days: u32, style: &Style) -> String 
 
     out.push_str(&format!(
         "\n{}\n",
-        style.dim("Tip: run `ftk init --global` to install the hook.")
+        style.dim("Tip: run `ftk init --global` to install PATH shims.")
     ));
 
     out
