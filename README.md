@@ -33,6 +33,13 @@ Claude sees: "flutter test: OK (42 passed, 0 failed, 3.2s)"
 
 ## Installation
 
+### Homebrew (macOS / Linux)
+
+```bash
+brew tap FlorentBrunet/ftk
+brew install ftk
+```
+
 ### From source
 
 ```bash

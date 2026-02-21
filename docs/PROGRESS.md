@@ -581,9 +581,42 @@ No code changes — workflow files only. 307 tests still pass.
 - `.github/workflows/release-please.yml` (NEW: release-please orchestrator)
 - `.github/workflows/release.yml` (NEW: reusable build + release workflow)
 
+### Step 5.2: Homebrew formula ✅
+
+**Completed**: 2026-02-21
+
+Added Homebrew formula support with automated tap updates on each release.
+
+**Formula template** (`homebrew/ftk.rb.template`):
+- Multi-platform support: macOS (Intel + ARM) + Linux (Intel + ARM)
+- Uses `if OS.mac? && Hardware::CPU.arm?` pattern (same as RTK)
+- Post-install caveats with `ftk init --global` instructions
+- Smoke test: `ftk --version`
+
+**Homebrew job** in `release.yml`:
+- Runs after build job, downloads tar.gz artifacts
+- Computes SHA256 checksums for each platform archive
+- Generates formula via `sed` substitution from template
+- Validates Ruby syntax with `ruby -c`
+- Pushes to `FlorentBrunet/homebrew-ftk/Formula/ftk.rb` via `gh api`
+- Uses fine-grained PAT (`HOMEBREW_TAP_TOKEN` secret) with Contents write scope
+
+**README.md**: added Homebrew installation instructions (`brew tap FlorentBrunet/ftk && brew install ftk`).
+
+**Prerequisites** (one-time manual setup):
+1. Create `FlorentBrunet/homebrew-ftk` repo with `Formula/` directory
+2. Create fine-grained PAT scoped to the tap repo
+3. Add PAT as `HOMEBREW_TAP_TOKEN` secret in FTK repo
+
+No code changes — workflow + template + docs only. 307 tests still pass.
+
+**Key files modified**:
+- `homebrew/ftk.rb.template` (NEW: formula template with placeholders)
+- `.github/workflows/release.yml` (added `homebrew` job)
+- `README.md` (added Homebrew install section)
+
 ### Next Steps
 
-- **Step 5.2**: Homebrew formula
 - **Step 5.3**: `cargo install ftk` (publish to crates.io)
 - **Step 5.4**: Install script (curl one-liner)
 - **Step 5.5**: Version bump to 0.1.0, tag and publish
