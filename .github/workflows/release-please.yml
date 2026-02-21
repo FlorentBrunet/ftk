@@ -19,7 +19,6 @@ jobs:
         id: release
         with:
           release-type: rust
-          package-name: ftk
 
   build-release:
     name: Build and upload release assets

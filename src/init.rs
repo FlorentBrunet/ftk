@@ -116,8 +116,8 @@ fn run_uninstall(global: bool) -> Result<()> {
             remove_ftk_env(obj);
         }
 
-        let mut formatted = serde_json::to_string_pretty(&settings)
-            .context("could not serialize settings.json")?;
+        let mut formatted =
+            serde_json::to_string_pretty(&settings).context("could not serialize settings.json")?;
         formatted.push('\n');
         // Atomic write
         let tmp_path = settings_path.with_extension("json.tmp");
@@ -125,10 +125,7 @@ fn run_uninstall(global: bool) -> Result<()> {
             .with_context(|| format!("could not write {}", tmp_path.display()))?;
         fs::rename(&tmp_path, &settings_path)
             .with_context(|| format!("could not rename to {}", settings_path.display()))?;
-        println!(
-            "ftk: cleaned settings {}",
-            settings_path.display()
-        );
+        println!("ftk: cleaned settings {}", settings_path.display());
     }
 
     println!("ftk: uninstalled. Remove the PATH entry from your shell profile.");
@@ -267,8 +264,7 @@ fn add_ftk_env(obj: &mut serde_json::Map<String, Value>) -> Result<()> {
         .or_insert_with(|| json!({}))
         .as_object_mut()
         .context("settings.json: \"env\" must be an object")?;
-    env.entry("FTK_ENABLED")
-        .or_insert_with(|| json!("1"));
+    env.entry("FTK_ENABLED").or_insert_with(|| json!("1"));
     Ok(())
 }
 
@@ -423,7 +419,10 @@ mod tests {
         // RTK hook should still be present
         let arr = settings["hooks"]["PreToolUse"].as_array().unwrap();
         assert_eq!(arr.len(), 1, "RTK entry should remain");
-        assert!(content.contains("rtk-rewrite"), "RTK hook should be untouched");
+        assert!(
+            content.contains("rtk-rewrite"),
+            "RTK hook should be untouched"
+        );
 
         // FTK permissions and env should be added
         let allow = settings["permissions"]["allow"].as_array().unwrap();
@@ -462,7 +461,10 @@ mod tests {
             settings.get("hooks").is_none(),
             "hooks section should be removed when empty"
         );
-        assert!(!content.contains("ftk-rewrite"), "old hook should be removed");
+        assert!(
+            !content.contains("ftk-rewrite"),
+            "old hook should be removed"
+        );
 
         // Permissions and env should be added
         let allow = settings["permissions"]["allow"].as_array().unwrap();
@@ -570,10 +572,7 @@ mod tests {
     #[test]
     fn test_remove_ftk_env() {
         let mut obj = serde_json::Map::new();
-        obj.insert(
-            "env".to_string(),
-            json!({"FTK_ENABLED": "1", "FOO": "bar"}),
-        );
+        obj.insert("env".to_string(), json!({"FTK_ENABLED": "1", "FOO": "bar"}));
 
         remove_ftk_env(&mut obj);
 
