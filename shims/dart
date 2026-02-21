@@ -9,9 +9,34 @@
 #
 # When neither guard triggers interception, passes through to the real dart binary.
 
+# Remove FTK shims from PATH to find the real binary.
+# Pure POSIX, no subprocesses. Handles spaces, trailing slashes, empty entries.
+_ftk_clean_path() {
+  _ftk_new=""
+  _ftk_sep=""
+  _ftk_old_ifs="$IFS"
+  IFS=":"
+  for _ftk_d in $PATH; do
+    case "$_ftk_d" in */.ftk/shims|*/.ftk/shims/) continue ;; esac
+    _ftk_new="${_ftk_new}${_ftk_sep}${_ftk_d}"
+    _ftk_sep=":"
+  done
+  IFS="$_ftk_old_ifs"
+  # Guard: if PATH is empty after filtering, use a dummy to prevent shells
+  # from defaulting to "." (current directory), which could cause loops.
+  PATH="${_ftk_new:-/dev/null/nonexistent}"
+}
+
+# --- Passthrough: recursion guard or not in FTK session ---
 if [ "${_FTK_ACTIVE:-}" = "1" ] || [ "${FTK_ENABLED:-}" != "1" ]; then
-  # Remove FTK shims from PATH to find the real binary
-  PATH=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '/\.ftk/shims' | paste -sd ':' -)
+  _ftk_clean_path
+  exec dart "$@"
+fi
+
+# --- FTK interception: delegate to ftk binary ---
+if ! command -v ftk >/dev/null 2>&1; then
+  echo "ftk: warning: ftk binary not found, passing through to real dart" >&2
+  _ftk_clean_path
   exec dart "$@"
 fi
 

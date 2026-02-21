@@ -152,15 +152,22 @@ fn install_shims() -> Result<PathBuf> {
         } else {
             "installed"
         };
-        fs::write(&shim_path, content)
-            .with_context(|| format!("could not write {}", shim_path.display()))?;
+
+        // Atomic write: temp file → chmod → rename
+        // Prevents non-executable shims if process is interrupted between write and chmod.
+        let tmp_path = shim_path.with_extension("tmp");
+        fs::write(&tmp_path, content)
+            .with_context(|| format!("could not write {}", tmp_path.display()))?;
 
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            fs::set_permissions(&shim_path, fs::Permissions::from_mode(0o755))
-                .with_context(|| format!("could not chmod {}", shim_path.display()))?;
+            fs::set_permissions(&tmp_path, fs::Permissions::from_mode(0o755))
+                .with_context(|| format!("could not chmod {}", tmp_path.display()))?;
         }
+
+        fs::rename(&tmp_path, &shim_path)
+            .with_context(|| format!("could not install shim {}", shim_path.display()))?;
 
         println!("ftk: {} shim → {}", verb, shim_path.display());
     }
@@ -216,10 +223,10 @@ fn patch_settings(base_dir: &Path) -> Result<bool> {
     remove_ftk_hooks(obj);
 
     // 2. Add FTK_ENABLED=1 to env section
-    add_ftk_env(obj);
+    add_ftk_env(obj)?;
 
     // 3. Add flutter/dart permissions
-    add_ftk_permissions(obj);
+    add_ftk_permissions(obj)?;
 
     if settings == original {
         return Ok(false);
@@ -254,28 +261,29 @@ fn remove_ftk_hooks(obj: &mut serde_json::Map<String, Value>) {
 }
 
 /// Add FTK_ENABLED=1 to the env section.
-fn add_ftk_env(obj: &mut serde_json::Map<String, Value>) {
+fn add_ftk_env(obj: &mut serde_json::Map<String, Value>) -> Result<()> {
     let env = obj
         .entry("env")
         .or_insert_with(|| json!({}))
         .as_object_mut()
-        .expect("env must be an object");
+        .context("settings.json: \"env\" must be an object")?;
     env.entry("FTK_ENABLED")
         .or_insert_with(|| json!("1"));
+    Ok(())
 }
 
 /// Add FTK permission entries to permissions.allow if not already present.
-fn add_ftk_permissions(obj: &mut serde_json::Map<String, Value>) {
+fn add_ftk_permissions(obj: &mut serde_json::Map<String, Value>) -> Result<()> {
     let permissions = obj
         .entry("permissions")
         .or_insert_with(|| json!({}))
         .as_object_mut()
-        .expect("permissions must be an object");
+        .context("settings.json: \"permissions\" must be an object")?;
     let allow = permissions
         .entry("allow")
         .or_insert_with(|| json!([]))
         .as_array_mut()
-        .expect("permissions.allow must be an array");
+        .context("settings.json: \"permissions.allow\" must be an array")?;
 
     for perm in FTK_PERMISSIONS {
         let perm_val = Value::String(perm.to_string());
@@ -283,6 +291,7 @@ fn add_ftk_permissions(obj: &mut serde_json::Map<String, Value>) {
             allow.push(perm_val);
         }
     }
+    Ok(())
 }
 
 /// Remove FTK permission entries from permissions.allow.
@@ -686,5 +695,39 @@ mod tests {
             DART_SHIM.contains("exec ftk dart"),
             "dart shim should exec ftk dart"
         );
+    }
+
+    #[test]
+    fn test_shim_content_uses_ifs_path_manipulation() {
+        // Shims must use IFS-based PATH manipulation (not tr|grep|paste)
+        for (name, content) in [("flutter", FLUTTER_SHIM), ("dart", DART_SHIM)] {
+            assert!(
+                content.contains("IFS=\":\""),
+                "{name} shim should use IFS-based PATH cleanup"
+            );
+            assert!(
+                !content.contains("paste"),
+                "{name} shim should not use paste (fragile pipeline)"
+            );
+            assert!(
+                content.contains("/.ftk/shims"),
+                "{name} shim should filter .ftk/shims from PATH"
+            );
+        }
+    }
+
+    #[test]
+    fn test_shim_content_has_ftk_fallback() {
+        // Shims must fall back to real binary if ftk is not found
+        for (name, content) in [("flutter", FLUTTER_SHIM), ("dart", DART_SHIM)] {
+            assert!(
+                content.contains("command -v ftk"),
+                "{name} shim should check if ftk binary exists"
+            );
+            assert!(
+                content.contains("warning: ftk binary not found"),
+                "{name} shim should warn when falling back"
+            );
+        }
     }
 }

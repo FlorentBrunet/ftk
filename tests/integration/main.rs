@@ -218,6 +218,25 @@ fn test_init_global_creates_shims() {
         assert!(mode & 0o111 != 0, "flutter shim should be executable");
     }
 
+    // Shim content: must have guard variables, IFS-based PATH cleanup, and ftk fallback
+    let shim_content = fs::read_to_string(&flutter_shim).unwrap();
+    assert!(
+        shim_content.contains("_FTK_ACTIVE"),
+        "shim must have recursion guard"
+    );
+    assert!(
+        shim_content.contains("FTK_ENABLED"),
+        "shim must have session guard"
+    );
+    assert!(
+        shim_content.contains("IFS=\":\""),
+        "shim must use IFS-based PATH manipulation"
+    );
+    assert!(
+        shim_content.contains("command -v ftk"),
+        "shim must check ftk binary exists before delegating"
+    );
+
     // FTK.md created in ~/.claude/
     let claude_dir = home.path().join(".claude");
     assert!(claude_dir.join("FTK.md").exists(), "FTK.md should exist");

@@ -663,6 +663,37 @@ Claude Code: flutter test
 - `tests/integration/main.rs`
 - `src/cli.rs`, `templates/FTK.md`, `CLAUDE.md`, `docs/FILTERS.md`, `hooks/ftk-rewrite.sh`
 
+### Hardening: shims and installation robustness ✅
+
+**Completed**: 2026-02-21
+
+Post-5.3 hardening pass to make shims and installation bulletproof.
+
+**Shim improvements** (`shims/flutter`, `shims/dart`):
+- Replaced `tr | grep | paste` pipeline with pure POSIX IFS-based loop (zero subprocesses)
+- Exact directory match via `case` glob (not substring grep — won't match `.ftk/shims_backup`)
+- Extracted `_ftk_clean_path()` function (eliminates code duplication)
+- Added `command -v ftk` fallback: passes through to real binary with stderr warning if ftk is uninstalled
+- Empty PATH guard: `PATH="${_ftk_new:-/dev/null/nonexistent}"` prevents shell defaulting to "." (current directory)
+
+**Installation improvements** (`src/init.rs`):
+- Fixed 3 `.expect()` panics → `.context()` + `?` (no panic on malformed settings.json)
+- Atomic shim writes: temp file → chmod → rename (prevents non-executable shims on crash)
+
+**Documentation** (`README.md`):
+- Added Troubleshooting section with diagnostic commands and common issues table
+
+**Tests**:
+- 2 new unit tests: `test_shim_content_uses_ifs_path_manipulation`, `test_shim_content_has_ftk_fallback`
+- Integration test assertions for shim content (IFS, guards, ftk fallback)
+- 318 tests pass, clippy clean
+
+**Key files modified**:
+- `shims/flutter`, `shims/dart` (rewritten)
+- `src/init.rs` (panic-free errors, atomic writes, +2 tests)
+- `README.md` (Troubleshooting section)
+- `tests/integration/main.rs` (shim content assertions)
+
 ### Next Steps
 
 - **Step 5.4**: `cargo install ftk` (publish to crates.io)

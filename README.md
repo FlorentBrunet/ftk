@@ -99,6 +99,43 @@ RTK uses Claude Code's [PreToolUse hook](https://docs.anthropic.com/en/docs/clau
 
 Rather than creating fragile workarounds (hook chaining, shared scripts), FTK switched to **PATH shims**: a simpler, battle-tested pattern used by tools like rbenv and pyenv. This guarantees that FTK and RTK work independently with **zero coupling** — each tool uses its own interception mechanism, and neither needs to know the other exists.
 
+## Troubleshooting
+
+### Diagnostic commands
+
+```bash
+which flutter                    # Should show ~/.ftk/shims/flutter
+ftk --version                    # Should show ftk X.Y.Z
+cat ~/.claude/settings.json      # Check FTK_ENABLED and permissions
+_FTK_ACTIVE=1 flutter --version  # Bypass shims, call real flutter directly
+```
+
+### Common issues
+
+**`flutter` hangs or loops infinitely**
+
+The shim can't find the real `flutter` binary after removing itself from PATH. Run `ftk init --global` to update shims to the latest version, then verify `which flutter` points to `~/.ftk/shims/flutter`.
+
+**`ftk: command not found` when running `flutter`**
+
+The shim tries to delegate to `ftk`, but the binary isn't in PATH. Either reinstall ftk or remove the shims with `ftk init --global --uninstall` (or manually delete `~/.ftk/shims/`).
+
+**Flutter commands not compressed in Claude Code**
+
+Check two things:
+1. `~/.claude/settings.json` must have `"FTK_ENABLED": "1"` in the `env` section
+2. `~/.ftk/shims` must be in PATH — add `export PATH="$HOME/.ftk/shims:$PATH"` to your `~/.zshrc`
+
+Run `ftk init --global` to fix both automatically (except the PATH export).
+
+**RTK stopped working after installing FTK**
+
+FTK does not touch RTK's configuration. If RTK's hook was lost, re-register it with `rtk init --global`.
+
+**`flutter` works in terminal but not in Claude Code (or vice versa)**
+
+In a regular terminal, shims pass through to the real binary (`FTK_ENABLED` is not set). In Claude Code, `FTK_ENABLED=1` activates compression. If flutter fails only in Claude Code, check that `ftk --version` works and that your filter isn't crashing on your project's output. Use `ftk proxy flutter test` to see the raw (uncompressed) output through FTK.
+
 ## Development
 
 ```bash
