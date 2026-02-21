@@ -22,10 +22,9 @@ case "$CMD" in
   ftk\ *|*/ftk\ *) exit 0 ;;
 esac
 
-# Skip heredocs and piped commands (too complex to rewrite safely)
+# Skip heredocs (too complex to rewrite safely)
 case "$CMD" in
   *'<<'*) exit 0 ;;
-  *'|'*)  exit 0 ;;
 esac
 
 # Skip interactive subcommands (incompatible with piped stdin/stdout)
